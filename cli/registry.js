@@ -26,7 +26,7 @@ const registry = {
   InlineEdit:    { importName: "InlineEdit",    kind: "leaf",     bindable: ["value"],    primaryBindable: "value" },
   TextEditor:    { importName: "TextEditor",    kind: "leaf",     bindable: ["value"],    primaryBindable: "value" },
   CodeEditor:    { importName: "CodeEditor",    kind: "leaf",     bindable: ["value"],    primaryBindable: "value" },
-  Select:        { importName: "Select",        kind: "leaf",     bindable: ["value"],    primaryBindable: "value", listProps: ["options"] },
+  Select:        { importName: "Select",        kind: "leaf",     bindable: ["value", "selected"], primaryBindable: "value", listProps: ["options"] },
   MultiSelect:   { importName: "MultiSelect",   kind: "leaf",     bindable: ["selected"], primaryBindable: "selected", listProps: ["options"] },
   Checkbox:      { importName: "Checkbox",      kind: "leaf",     bindable: ["checked"],  primaryBindable: "checked" },
   Radio:         { importName: "Radio",         kind: "leaf",     bindable: ["group"],    primaryBindable: "group" },
@@ -78,6 +78,10 @@ const registry = {
   Drawer:        { importName: "Drawer",        kind: "children", bindable: ["open"],    primaryBindable: "open" },
   CommandPalette:{ importName: "CommandPalette",kind: "leaf",     bindable: ["open"],    primaryBindable: "open", listProps: ["groups"] },
   Popover:       { importName: "Popover",       kind: "multi-snippet", snippets: ["children", "content"], bindable: ["open"], primaryBindable: "open" },
+
+  // ---------------- Aggregate & Filter ----------------
+  FilterBar:     { importName: "FilterBar",     kind: "leaf",     bindable: ["filters", "search", "activeView", "conjunction"], primaryBindable: "filters", listProps: ["fields", "views", "filters"] },
+  CrudView:      { importName: "CrudView",      kind: "children", bindable: ["data", "items", "selected", "currentPage", "filters", "search"], primaryBindable: "data", listProps: ["columns", "data", "items", "filterFields", "views", "actions"] },
 
   // ---------------- Charts (all forward to Chart base) ----------------
   BarChart:        { importName: "BarChart",        kind: "leaf", chart: true, listProps: ["data", "series", "labels"], objectProps: ["options"] },

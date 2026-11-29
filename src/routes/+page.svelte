@@ -42,6 +42,8 @@
   import Row from "../lib/components/Row.svelte";
   import Column from "../lib/components/Column.svelte";
   import Grid from "../lib/components/Grid.svelte";
+  import FilterBar from "../lib/components/FilterBar.svelte";
+  import CrudView from "../lib/components/CrudView.svelte";
 
   import { themes as presetConfigs, generateThemeCss, applyThemeToElement, invertHex, fontOptions } from "../lib/themes/index.js";
 
@@ -167,11 +169,15 @@
   const isGraphTab = (tab) => ["graph-editor", "flowchart", "blueprint"].includes(tab);
 
   afterNavigate(({ to }) => {
-    const tab = to?.url.searchParams.get("tab");
-    if (!isGraphTab(tab)) return;
-    activeCat = "graph-editor";
-    graphVariant = tab === "blueprint" || to.url.searchParams.get("variant") === "blueprint"
-      ? "blueprint" : "flowchart";
+    const tab = to?.url.searchParams.get("tab") || to?.url.searchParams.get("cat");
+    if (!tab) return;
+    if (isGraphTab(tab)) {
+      activeCat = "graph-editor";
+      graphVariant = tab === "blueprint" || to.url.searchParams.get("variant") === "blueprint"
+        ? "blueprint" : "flowchart";
+    } else if (categoryTabs.some((c) => c.id === tab)) {
+      activeCat = tab;
+    }
   });
 
   function selectCategory(tab) {
@@ -231,6 +237,143 @@
   let spinnerTab = $state("preview");
   let skeletonTab = $state("preview");
   let tableTab = $state("preview");
+  let filterBarTab = $state("preview");
+  let crudViewTab = $state("preview");
+
+  let bookBreadcrumbs = $state([
+    { label: "Library", level: 0 },
+    { label: "Books", level: 1 }
+  ]);
+
+  let sampleBooks = $state([
+    {
+      id: "b1",
+      title: "The Fellowship of the Ring",
+      genre: "Fantasy",
+      author: "J.R.R. Tolkien",
+      status: "published",
+      chaptersCount: 22,
+      year: 1954,
+      description: "An ancient Ring thought lost for centuries has been found, and through a strange twist in fate, has been given to a small Hobbit named Frodo.",
+      chapters: [
+        { id: "c1", title: "A Long-expected Party", pages: 28, order: 1 },
+        { id: "c2", title: "The Shadow of the Past", pages: 34, order: 2 },
+        { id: "c3", title: "Three is Company", pages: 24, order: 3 },
+      ]
+    },
+    {
+      id: "b2",
+      title: "Dune",
+      genre: "Sci-Fi",
+      author: "Frank Herbert",
+      status: "published",
+      chaptersCount: 48,
+      year: 1965,
+      description: "Set on the desert planet Arrakis, Dune tells the story of Paul Atreides as he navigates political betrayal and religious prophecy.",
+      chapters: [
+        { id: "c4", title: "Book One: Dune", pages: 180, order: 1 },
+        { id: "c5", title: "Book Two: Muad'Dib", pages: 140, order: 2 },
+        { id: "c6", title: "Book Three: The Prophet", pages: 92, order: 3 },
+      ]
+    },
+    {
+      id: "b3",
+      title: "Neuromancer",
+      genre: "Cyberpunk",
+      author: "William Gibson",
+      status: "draft",
+      chaptersCount: 24,
+      year: 1984,
+      description: "Case had been the sharpest data-thief in the matrix, until ex-employers crippled his nervous system with a wartime Russian mycotoxin.",
+      chapters: [
+        { id: "c7", title: "Chiba City Blues", pages: 30, order: 1 },
+        { id: "c8", title: "The Shopping Expedition", pages: 26, order: 2 }
+      ]
+    },
+    {
+      id: "b4",
+      title: "Snow Crash",
+      genre: "Cyberpunk",
+      author: "Neal Stephenson",
+      status: "published",
+      chaptersCount: 71,
+      year: 1992,
+      description: "In reality, Hiro Protagonist delivers pizza for Uncle Enzo's CosoNostra Pizza Inc., but in the Metaverse he's a warrior prince.",
+      chapters: []
+    }
+  ]);
+
+  const bookColumns = [
+    { key: "title", label: "Book Title", primary: true, sortable: true },
+    { key: "author", label: "Author", sortable: true },
+    { key: "genre", label: "Genre", type: "select", options: ["Fantasy", "Sci-Fi", "Cyberpunk", "Dystopian", "Adventure", "Historical", "Mystery"], searchable: true, sortable: true },
+    { key: "status", label: "Status", type: "badge", options: ["published", "draft", "archived"] },
+    { key: "chaptersCount", label: "Chapters", type: "number", sortable: true },
+    { key: "year", label: "Published Year", type: "number", sortable: true },
+    { key: "description", label: "Synopsis", type: "textarea", rows: 3 }
+  ];
+
+  const bookFilterFields = [
+    { key: "title", label: "Title", type: "text" },
+    { key: "author", label: "Author", type: "text" },
+    { key: "genre", label: "Genre", type: "select", options: ["Fantasy", "Sci-Fi", "Cyberpunk"] },
+    { key: "status", label: "Status", type: "select", options: ["published", "draft", "archived"] },
+    { key: "year", label: "Year", type: "number" }
+  ];
+
+  function handleArchiveBook(book) {
+    const idx = sampleBooks.findIndex((b) => b.id === book.id);
+    if (idx !== -1) {
+      sampleBooks[idx].status = "archived";
+      addToastMsg(`Archived "${book.title}"`, "warning", "📦");
+    }
+  }
+
+  let demoFilters = $state([
+    { id: "f1", field: "status", operator: "is", value: "published" }
+  ]);
+  let demoSearch = $state("");
+
+  let sampleFlows = $state([
+    { id: "flow-1", name: "Welcome Onboarding Tour", status: "published", labels: ["onboarding", "core"], creator: "Sarah Chen", views: 1420, updatedAt: "2026-11-18" },
+    { id: "flow-2", name: "Feature Announcement Modal", status: "draft", labels: ["product-update"], creator: "Alex Rivera", views: 0, updatedAt: "2026-11-20" },
+    { id: "flow-3", name: "NPS Survey Checklist", status: "published", labels: ["feedback", "core"], creator: "Sarah Chen", views: 3250, updatedAt: "2026-11-15" },
+    { id: "flow-4", name: "Billing Upgrade Prompt", status: "pending", labels: ["growth", "pricing"], creator: "Devin Taylor", views: 890, updatedAt: "2026-11-21" },
+    { id: "flow-5", name: "Inactive User Re-engagement", status: "draft", labels: ["retention"], creator: "Alex Rivera", views: 45, updatedAt: "2026-11-10" },
+    { id: "flow-6", name: "Security 2FA Setup Flow", status: "published", labels: ["security", "core"], creator: "Sarah Chen", views: 5120, updatedAt: "2026-11-05" },
+    { id: "flow-7", name: "Workspace Invite Banner", status: "published", labels: ["growth"], creator: "Devin Taylor", views: 980, updatedAt: "2026-11-14" },
+    { id: "flow-8", name: "Feedback Widget 2.0", status: "draft", labels: ["feedback"], creator: "Alex Rivera", views: 120, updatedAt: "2026-11-22" },
+  ]);
+
+  const flowColumns = [
+    { key: "name", label: "Flow Name", sortable: true },
+    { key: "status", label: "Status", type: "badge", sortable: true, options: ["published", "draft", "pending", "archived"] },
+    { key: "labels", label: "Labels", type: "tags" },
+    { key: "creator", label: "Creator", sortable: true },
+    { key: "views", label: "Views", type: "number", sortable: true },
+    { key: "updatedAt", label: "Last Updated", type: "date", sortable: true },
+  ];
+
+  const flowFilterFields = [
+    { key: "name", label: "Flow Name", type: "text" },
+    { key: "status", label: "Status", type: "select", options: [
+      { value: "published", label: "Published" },
+      { value: "draft", label: "Draft" },
+      { value: "pending", label: "Pending" },
+      { value: "archived", label: "Archived" }
+    ]},
+    { key: "labels", label: "Labels", type: "tags" },
+    { key: "creator", label: "Creator", type: "text" },
+    { key: "views", label: "Views", type: "number" },
+    { key: "updatedAt", label: "Date Updated", type: "date" }
+  ];
+
+  let flowSavedViews = $state([
+    { id: "all", label: "All Flows", filters: [], search: "", conjunction: "and" },
+    { id: "published", label: "Published", filters: [{ field: "status", operator: "is", value: "published" }], conjunction: "and" },
+    { id: "drafts", label: "Drafts", filters: [{ field: "status", operator: "is", value: "draft" }], conjunction: "and" },
+    { id: "sarah", label: "Created by Sarah", filters: [{ field: "creator", operator: "contains", value: "Sarah" }], conjunction: "and" }
+  ]);
   let alertTab = $state("preview");
   let alertPreset = $state("info");
   let toastTab = $state("preview");
@@ -970,9 +1113,12 @@ import "./custom-theme.css";
           elevated={true}
           class="space-y-3"
         >
-          <p class="demo-label text-xs font-semibold uppercase tracking-wide">
-            Select
-          </p>
+          <div class="flex items-center justify-between">
+            <p class="demo-label text-xs font-semibold uppercase tracking-wide">
+              Select
+            </p>
+            <span class="text-xs text-[var(--t-text-muted)] font-mono">search=true</span>
+          </div>
           <Tabs
             style={selectedStyle}
             theme={selectedTheme}
@@ -986,14 +1132,16 @@ import "./custom-theme.css";
             <Select
               bind:value={selectVal}
               options={selectOptions}
+              search={true}
               label="Choose"
-              placeholder="Choose"
+              placeholder="Choose (type to search)"
             />
           {:else}
             {@render codeBlock(
               "select",
               `<Select
   bind:value={val}
+  search={true}
   options={[
     { value: "opt1", label: "Option One" },
     { value: "opt2", label: "Option Two" },
@@ -1013,9 +1161,12 @@ import "./custom-theme.css";
           elevated={true}
           class="space-y-3"
         >
-          <p class="demo-label text-xs font-semibold uppercase tracking-wide">
-            Multi-Select
-          </p>
+          <div class="flex items-center justify-between">
+            <p class="demo-label text-xs font-semibold uppercase tracking-wide">
+              Multi-Select & Search
+            </p>
+            <span class="text-xs text-[var(--t-text-muted)] font-mono">multiple=true search=true</span>
+          </div>
           <Tabs
             style={selectedStyle}
             theme={selectedTheme}
@@ -1026,15 +1177,19 @@ import "./custom-theme.css";
             bind:active={multiSelectTab}
           />
           {#if multiSelectTab === "preview"}
-            <MultiSelect
+            <Select
+              multiple={true}
+              search={true}
               bind:selected={multiSelectVal}
               options={selectOptions}
-              placeholder="Pick items"
+              placeholder="Pick items (searchable)"
             />
           {:else}
             {@render codeBlock(
               "multiSelect",
-              `<MultiSelect
+              `<Select
+  multiple=true
+  search=true
   bind:selected={selected}
   options={[
     { value: "opt1", label: "Option One" },
@@ -2989,6 +3144,179 @@ import "./custom-theme.css";
 />
 
 <!-- Variants: "plain", "striped", "hoverable", "bordered", "compact" -->`,
+            )}
+          {/if}
+        </Card>
+
+        <!-- FilterBar (Userflow-style list page filter) -->
+        <Card
+          style={selectedStyle}
+          theme={selectedTheme}
+          elevated={true}
+          class="space-y-3 md:col-span-2"
+        >
+          <div class="flex items-center justify-between">
+            <p class="demo-label text-xs font-semibold uppercase tracking-wide">
+              FilterBar (Userflow-Style Filter Builder)
+            </p>
+            <span class="text-xs text-muted-foreground">Inspired by userflow.com/docs/filtering-list-pages</span>
+          </div>
+          <Tabs
+            style={selectedStyle}
+            theme={selectedTheme}
+            tabs={[
+              { id: "preview", label: "👁 Preview" },
+              { id: "code", label: "</> Code" },
+            ]}
+            bind:active={filterBarTab}
+          />
+          {#if filterBarTab === "preview"}
+            <div class="p-2 space-y-4">
+              <FilterBar
+                style={selectedStyle}
+                theme={selectedTheme}
+                fields={flowFilterFields}
+                bind:filters={demoFilters}
+                bind:search={demoSearch}
+                bind:views={flowSavedViews}
+              />
+              <div class="text-xs p-3 rounded bg-muted/40 font-mono text-muted-foreground space-y-1">
+                <div>Active Search: <span class="text-primary font-semibold">{demoSearch || '(none)'}</span></div>
+                <div>Active Conditions: <span class="text-primary font-semibold">{demoFilters.length} rule(s) (Strict AND gate)</span></div>
+              </div>
+            </div>
+          {:else}
+            {@render codeBlock(
+              "filterbar",
+              `<FilterBar
+  style="${selectedStyle}"
+  theme="${selectedTheme}"
+  fields={[
+    { key: "name", label: "Name", type: "text" },
+    { key: "status", label: "Status", type: "select", options: ["published", "draft", "pending"] },
+    { key: "labels", label: "Labels", type: "tags" },
+    { key: "views", label: "Views", type: "number" },
+    { key: "updatedAt", label: "Updated", type: "date" }
+  ]}
+  bind:filters
+  bind:search
+  bind:views
+/>`,
+            )}
+          {/if}
+        </Card>
+
+        <!-- CrudView (Hierarchical / Scaffolding List & Form Aggregate) -->
+        <Card
+          style={selectedStyle}
+          theme={selectedTheme}
+          elevated={true}
+          class="space-y-3 md:col-span-2"
+        >
+          <div class="flex items-center justify-between">
+            <p class="demo-label text-xs font-semibold uppercase tracking-wide">
+              CrudView (Scaffolding List & Form Aggregate)
+            </p>
+            <span class="text-xs text-muted-foreground">Title click to Edit &bull; Scaffolding Tabs &bull; Inline Edit &bull; Debounced Search</span>
+          </div>
+          <Tabs
+            style={selectedStyle}
+            theme={selectedTheme}
+            tabs={[
+              { id: "preview", label: "👁 Preview" },
+              { id: "code", label: "</> Code" },
+            ]}
+            bind:active={crudViewTab}
+          />
+          {#if crudViewTab === "preview"}
+            <div class="p-1">
+              <CrudView
+                style={selectedStyle}
+                theme={selectedTheme}
+                title="Library Books"
+                subtitle="Click any title to edit with regular Input, Textarea, and Searchable Select components. Global actions (Add, Export, Import) in search line."
+                bind:data={sampleBooks}
+                columns={bookColumns}
+                primaryKey="title"
+                filterFields={bookFilterFields}
+                childResource={{
+                  name: "chapters",
+                  label: "Chapters",
+                  columns: [
+                    { key: "order", label: "#" },
+                    { key: "title", label: "Chapter Title" },
+                    { key: "pages", label: "Pages" }
+                  ]
+                }}
+                actions={[
+                  { label: "Edit Book", icon: "✏️", action: "edit" },
+                  { label: "View Details", icon: "👁", action: "view" },
+                  { label: "Chapters", icon: "📑", action: "child" },
+                  { label: "Archive", icon: "📦", action: "archive" },
+                  { label: "Delete", icon: "🗑", action: "delete", danger: true }
+                ]}
+                allowAdd={true}
+                allowExport={true}
+                allowImport={true}
+                debounceMs={300}
+                onadd={() => addToastMsg("Add Book modal opened", "info", "➕")}
+                onexport={(items) => addToastMsg(`Exported ${items.length} books to JSON`, "info", "📦")}
+                onimport={() => addToastMsg("Import book catalog dialog opened", "info", "📥")}
+                onarchive={handleArchiveBook}
+                onsave={(item) => addToastMsg(`Saved "${item.title}" successfully!`, "success", "✓")}
+                ondelete={(item) => addToastMsg(`Deleted "${item.title}"`, "warning", "🗑")}
+                onchildnavigate={(item, res, route) => addToastMsg(`Navigated to ${res.label} (${route || 'tabs'})`, "info", "📂")}
+                perPage={5}
+                perPageOptions={[5, 10, 20]}
+                deleteConfirmTitle="Delete Book"
+              />
+            </div>
+          {:else}
+            {@render codeBlock(
+              "crudview",
+              `<CrudView
+  style="${selectedStyle}"
+  theme="${selectedTheme}"
+  title="Books"
+  subtitle="Manage books, drill down into chapters and pages with tabs."
+  bind:data={books}
+  columns={[
+    { key: "title", label: "Book Title", primary: true, sortable: true },
+    { key: "author", label: "Author", sortable: true },
+    { key: "genre", label: "Genre", sortable: true },
+    { key: "status", label: "Status", type: "badge", options: ["published", "draft", "archived"] },
+    { key: "chaptersCount", label: "Chapters", type: "number", sortable: true },
+    { key: "year", label: "Year", type: "number", sortable: true }
+  ]}
+  primaryKey="title"
+  filterFields={filterFields}
+  childResource={{
+    name: "chapters",
+    label: "Chapters",
+    columns: [
+      { key: "order", label: "#" },
+      { key: "title", label: "Chapter Title" },
+      { key: "pages", label: "Pages" }
+    ]
+  }}
+  actions={[
+    { label: "Edit Book", icon: "✏️", action: "edit" },
+    { label: "View Details", icon: "👁", action: "view" },
+    { label: "Chapters", icon: "📑", action: "child" },
+    { label: "Archive", icon: "📦", action: "archive" },
+    { label: "Delete", icon: "🗑", action: "delete", danger: true }
+  ]}
+  allowAdd={true}
+  allowExport={true}
+  allowImport={true}
+  debounceMs={300}
+  onadd={() => openAddDialog()}
+  onexport={(items) => exportData(items)}
+  onimport={() => openImportDialog()}
+  onarchive={(book) => archiveBook(book)}
+  onsave={(book) => saveBook(book)}
+  ondelete={(book) => deleteBook(book)}
+/>`,
             )}
           {/if}
         </Card>

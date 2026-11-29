@@ -81,3 +81,10 @@ export { default as MermaidChart } from "./components/charts/MermaidChart.svelte
 export { default as GraphEditor } from "./components/GraphEditor.svelte";
 export { createGraph, createGraphNode, connectGraphNodes, graphNodeTypes, runGraph, parseGraph, orientFlowGraph } from "./graph/index.js";
 export { default as FAB } from "./components/FAB.svelte";
+
+// Aggregate / List & Filter Components
+export { default as FilterBar } from "./components/FilterBar.svelte";
+export { default as CrudView } from "./components/CrudView.svelte";
+export { filterItems, getOperatorsForType, evaluateCondition, serializeDbmrQuery, buildDbmrFilterAst, serializeDbmrQueryBody } from "./utils/filter.js";
+export { normalizeDiscovery, mapOptionsToCrudProps, createDbmrClient } from "./utils/dbmr.js";
+
