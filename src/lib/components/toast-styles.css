@@ -64,14 +64,14 @@
 }
 
 /* Variants */
-.s-toast-info    { border-color: #3b82f6; background: color-mix(in srgb, #3b82f6 8%, var(--t-surface)); }
-.s-toast-success { border-color: #22c55e; background: color-mix(in srgb, #22c55e 8%, var(--t-surface)); }
-.s-toast-warning { border-color: #eab308; background: color-mix(in srgb, #eab308 8%, var(--t-surface)); }
-.s-toast-error   { border-color: #ef4444; background: color-mix(in srgb, #ef4444 8%, var(--t-surface)); }
-.s-toast-info    .s-toast-progress { background: #3b82f6; }
-.s-toast-success .s-toast-progress { background: #22c55e; }
-.s-toast-warning .s-toast-progress { background: #eab308; }
-.s-toast-error   .s-toast-progress { background: #ef4444; }
+.s-toast-info    { border-color: var(--t-info, #3b82f6); background: color-mix(in srgb, var(--t-info, #3b82f6) 8%, var(--t-surface)); }
+.s-toast-success { border-color: var(--t-success, #22c55e); background: color-mix(in srgb, var(--t-success, #22c55e) 8%, var(--t-surface)); }
+.s-toast-warning { border-color: var(--t-warning, #eab308); background: color-mix(in srgb, var(--t-warning, #eab308) 8%, var(--t-surface)); }
+.s-toast-error   { border-color: var(--t-error, #ef4444); background: color-mix(in srgb, var(--t-error, #ef4444) 8%, var(--t-surface)); }
+.s-toast-info    .s-toast-progress { background: var(--t-info, #3b82f6); }
+.s-toast-success .s-toast-progress { background: var(--t-success, #22c55e); }
+.s-toast-warning .s-toast-progress { background: var(--t-warning, #eab308); }
+.s-toast-error   .s-toast-progress { background: var(--t-error, #ef4444); }
 
 /* ===== STYLE OVERRIDES ===== */
 

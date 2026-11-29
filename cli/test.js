@@ -39,7 +39,11 @@ console.log("generator tests");
 // 1. registry completeness --------------------------------------------------
 {
   const src = fs.readFileSync(path.join(ROOT, "src", "lib", "index.js"), "utf8");
-  const libNames = [...src.matchAll(/export \{ default as ([A-Za-z_]\w*) \}/g)].map((m) => m[1]);
+  const chartsSrc = fs.readFileSync(path.join(ROOT, "src", "lib", "components", "charts", "index.js"), "utf8");
+  const libNames = [
+    ...[...src.matchAll(/export \{ default as ([A-Za-z_]\w*) \}/g)].map((m) => m[1]),
+    ...[...chartsSrc.matchAll(/export \{ default as ([A-Za-z_]\w*) \}/g)].map((m) => m[1]),
+  ];
   const regNames = Object.keys(registry);
   const missing = libNames.filter((n) => !regNames.includes(n));
   const extra = regNames.filter((n) => !libNames.includes(n));

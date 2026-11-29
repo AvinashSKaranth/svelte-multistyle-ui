@@ -1,6 +1,6 @@
 <script>
   import "./tooltip-styles.css";
-  import { defaults } from "../config.js";
+  import { getMultistyleDefaults  } from "../config.js";
   import { cn } from "../utils/cn.js";
 
   /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
@@ -16,12 +16,17 @@
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
 
   const styleClass = $derived(`s-tooltip-${style}`);
   const themeClass = $derived(`theme-${theme}`);
 
+  const uid = $props.id();
+  const tooltipId = `tooltip-${uid}`;
   let visible = $state(false);
 </script>
 
@@ -31,10 +36,12 @@
   onmouseleave={() => (visible = false)}
   onfocusin={() => (visible = true)}
   onfocusout={() => (visible = false)}
+  onkeydown={(e) => { if (e.key === "Escape") visible = false; }}
+  aria-describedby={visible && text ? tooltipId : undefined}
   {...rest}
 >
   {@render children?.()}
   {#if visible && text}
-    <div class="s-tooltip tooltip-{position}" role="tooltip">{text}</div>
+    <div id={tooltipId} class="s-tooltip tooltip-{position}" role="tooltip">{text}</div>
   {/if}
 </div>

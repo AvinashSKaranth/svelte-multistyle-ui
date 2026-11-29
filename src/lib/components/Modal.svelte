@@ -1,6 +1,6 @@
 <script>
   import "./modal-styles.css";
-  import { defaults } from "../config.js";
+  import { getMultistyleDefaults  } from "../config.js";
   import { fade, scale } from "svelte/transition";
   import { portal } from "../actions/portal.js";
   import { dialog } from "../actions/dialog.js";
@@ -17,12 +17,16 @@
     size = "medium",
     children,
     onclose,
+    onclick: onclickProp,
     class: className = "",
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
 
   const styleClass = $derived(`s-modal-${style}`);
   const themeClass = $derived(`theme-${theme}`);
@@ -44,7 +48,7 @@
     use:dialog={{ onclose: handleClose }}
     class={cn("s-modal-overlay", styleClass, themeClass, className)}
     transition:fade={{ duration: 200 }}
-    onclick={handleBackdrop}
+    onclick={(e) => { handleBackdrop(e); onclickProp?.(e); }}
     role="dialog"
     aria-modal="true"
     {...rest}

@@ -36,9 +36,14 @@ export function emitPage(doc, cfg) {
 
 function emitImports(used) {
   const components = [...used].sort();
+  const rootComps = components.filter((c) => !registry[c]?.chart);
+  const chartComps = components.filter((c) => registry[c]?.chart);
   const lines = [`import { onMount } from "svelte";`];
-  if (components.length) {
-    lines.push(`import { ${components.join(", ")} } from "svelte-multistyle-ui";`);
+  if (rootComps.length) {
+    lines.push(`import { ${rootComps.join(", ")} } from "svelte-multistyle-ui";`);
+  }
+  if (chartComps.length) {
+    lines.push(`import { ${chartComps.join(", ")} } from "svelte-multistyle-ui/charts";`);
   }
   return lines;
 }
@@ -187,8 +192,8 @@ function emitProp(key, value) {
   if (typeof value === "string") {
     const ref = value.match(/^\{([A-Za-z_$][\w$]*)\}$/);
     if (ref) return `${key}={${ref[1]}}`; // reactive ref to a state var
-    if (value.includes("{") || value.includes("}")) {
-      return `${key}={${JSON.stringify(value)}}`; // prevent Svelte from evaluating {expr} inside quoted attrs
+    if (value.includes("{") || value.includes("}") || value.includes('"')) {
+      return `${key}={${JSON.stringify(value)}}`; // prevent Svelte from evaluating {expr} or breaking on \" inside quoted attrs
     }
     return `${key}=${JSON.stringify(value)}`; // plain string literal
   }

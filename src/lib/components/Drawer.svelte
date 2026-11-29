@@ -1,6 +1,6 @@
 <script>
   import "./drawer-styles.css";
-  import { defaults } from "../config.js";
+  import { getMultistyleDefaults  } from "../config.js";
   import { fade } from "svelte/transition";
   import { portal } from "../actions/portal.js";
   import { dialog } from "../actions/dialog.js";
@@ -14,14 +14,19 @@
     theme: themeProp,
     position = "left",
     open = $bindable(false),
+    title = "",
+    showClose = true,
     children,
     onclose,
     class: className = "",
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
   const styleClass = $derived(`s-drawer-${style}`);
   const themeClass = $derived(`theme-${theme}`);
 
@@ -70,6 +75,12 @@
       role="dialog"
       aria-modal="true"
     >
+      {#if title || showClose}
+        <div class="s-drawer-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
+          {#if title}<h3 class="s-drawer-title" style="margin:0;font-size:16px;font-weight:600;">{title}</h3>{:else}<span></span>{/if}
+          {#if showClose}<button type="button" class="s-drawer-close" onclick={handleClose} aria-label="Close" style="background:none;border:none;font-size:20px;line-height:1;cursor:pointer;color:inherit;">&times;</button>{/if}
+        </div>
+      {/if}
       {@render children?.()}
     </div>
   </div>

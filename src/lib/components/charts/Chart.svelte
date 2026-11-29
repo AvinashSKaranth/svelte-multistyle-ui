@@ -2,7 +2,7 @@
   import { onDestroy } from "svelte";
   import { Chart as ChartJS } from "chart.js";
   import "./chart-styles.css";
-  import { defaults } from "../../config.js";
+  import { getMultistyleDefaults  } from "../../config.js";
   import { cn } from "../../utils/cn.js";
   import { buildData, buildOptions, readTokens } from "./chart-config.js";
 
@@ -28,8 +28,11 @@
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
   const styleClass = $derived(`s-chart-${style}`);
   const themeClass = $derived(`theme-${theme}`);
   const typeClass = $derived(`s-chart-${type}`);
@@ -136,7 +139,14 @@
     const snapData = $state.snapshot(normalized.data);
     const snapSeries = $state.snapshot(normalized.series);
     const snapLabels = $state.snapshot(normalized.labels);
-    const snapOptions = $state.snapshot(options);
+    const toPlain = (v) => {
+      if (v === null || typeof v !== "object") return v;
+      if (Array.isArray(v)) return v.map(toPlain);
+      const out = {};
+      for (const k of Object.keys(v)) out[k] = toPlain(v[k]);
+      return out;
+    };
+    const snapOptions = toPlain(options);
 
     // Check if a chart already exists on this canvas
     const existing = ChartJS.getChart(canvas);
@@ -162,34 +172,35 @@
     let rafId = 0;
     let resizeId = 0;
     let cancelled = false;
+    let ro = null;
     const container = canvas.parentElement;
-    const init = () => {
-      if (cancelled) return;
-      // Wait until the chart's container has a real layout size. Charts mount
-      // while their gallery section is display:none (parent 0×0); creating now
-      // yields a degenerate chartArea that hides axes/labels. The container
-      // (not the canvas — it has a 300×150 intrinsic default) is Chart.js's
-      // size source.
-      if (!container || container.clientWidth === 0 || container.clientHeight === 0) {
-        rafId = requestAnimationFrame(init);
-        return;
-      }
+    const createNow = () => {
+      if (cancelled || !container || container.clientWidth === 0 || container.clientHeight === 0) return false;
       chartInstance = new ChartJS(canvas.getContext("2d"), cfg);
-      // Layout can still settle one frame after the container becomes visible;
-      // force a re-measure so the first render's chartArea is final and axes
-      // + labels draw.
       resizeId = requestAnimationFrame(() => {
         if (cancelled || !chartInstance) return;
         chartInstance.resize();
       });
+      return true;
     };
-    rafId = requestAnimationFrame(init);
+    rafId = requestAnimationFrame(() => {
+      if (cancelled) return;
+      if (!createNow() && container && typeof ResizeObserver !== "undefined") {
+        ro = new ResizeObserver(() => {
+          if (createNow()) {
+            ro?.disconnect();
+            ro = null;
+          }
+        });
+        ro.observe(container);
+      }
+    });
 
-    // Cancel any pending deferred init when deps change again or on unmount.
     return () => {
       cancelled = true;
       if (rafId) cancelAnimationFrame(rafId);
       if (resizeId) cancelAnimationFrame(resizeId);
+      ro?.disconnect();
     };
   });
 
@@ -215,7 +226,7 @@
         labels: $state.snapshot(normalized.labels),
       }, tokens);
       existing.options = buildOptions(type, style, tokens, {
-        title, legend, animated, userOptions: $state.snapshot(options), seriesCount, xAxisLabel, yAxisLabel,
+        title, legend, animated, userOptions: options, seriesCount, xAxisLabel, yAxisLabel,
       });
       existing.update("none");
     });

@@ -1,6 +1,6 @@
 <script>
   import "./accordion-styles.css";
-  import { defaults } from "../config.js";
+  import { getMultistyleDefaults  } from "../config.js";
   import { cn } from "../utils/cn.js";
 
   /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
@@ -16,8 +16,11 @@
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
 
   const styleClass = $derived(`s-accordion-${style}`);
   const themeClass = $derived(`theme-${theme}`);
@@ -53,7 +56,7 @@
           height="18"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#64748b"
+          stroke="currentColor"
           stroke-width="2"
         >
           <path d="M6 9l6 6 6-6" />

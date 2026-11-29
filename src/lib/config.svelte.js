@@ -62,6 +62,14 @@ function applyFontToRoot(style, font) {
   }
 }
 
+function applyModeToRoot(mode) {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  const isDark = mode === "dark" || (mode === "system" && defaults.systemDark);
+  root.classList.toggle("dark", isDark);
+  root.classList.toggle("light", !isDark);
+}
+
 /**
  * Set the global default style, theme, mode and/or font for all components.
  *
@@ -91,13 +99,14 @@ export function initMultistyleUI({ style = "material", theme = "default", mode =
       existing.mode = mode;
       existing.font = font;
     } else {
-      setContext(MULTISTYLE_CTX, {
+      const ctx = $state({
         style,
         theme,
         mode,
         font,
         systemDark: defaults.systemDark,
       });
+      setContext(MULTISTYLE_CTX, ctx);
     }
   } catch {
     // Called outside component initialization
@@ -109,6 +118,7 @@ export function initMultistyleUI({ style = "material", theme = "default", mode =
     defaults.mode = mode;
     defaults.font = font;
     applyFontToRoot(style, font);
+    applyModeToRoot(mode);
   }
 }
 

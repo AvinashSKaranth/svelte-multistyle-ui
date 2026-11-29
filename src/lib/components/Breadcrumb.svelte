@@ -1,6 +1,6 @@
 <script>
   import "./breadcrumb-styles.css";
-  import { defaults } from "../config.js";
+  import { getMultistyleDefaults  } from "../config.js";
   import { cn } from "../utils/cn.js";
 
   /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
@@ -8,8 +8,11 @@
 
   let { style: styleProp, theme: themeProp, items = [], class: className = "", ...rest } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
 
   const styleClass = $derived(`s-breadcrumb-${style}`);
   const themeClass = $derived(`theme-${theme}`);

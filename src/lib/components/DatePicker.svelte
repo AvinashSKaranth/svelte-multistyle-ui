@@ -1,6 +1,6 @@
 <script>
   import "./datepicker-styles.css";
-  import { defaults, iconClass } from "../config.js";
+  import { getMultistyleDefaults, iconClass  } from "../config.js";
   import { portal } from "../actions/portal.js";
   import { dialog } from "../actions/dialog.js";
   import { cn } from "../utils/cn.js";
@@ -27,11 +27,15 @@
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
   const styleClass = $derived(`s-datepicker-${style}`);
   const themeClass = $derived(`theme-${theme}`);
-  const internalId = `dp-${$props.id()}`;
+  const uid = $props.id();
+  const internalId = `dp-${uid}`;
   const dispFormat = $derived(displayFormat ?? format);
 
   // State
@@ -40,6 +44,16 @@
   let viewDate = $state(new Date());
   let selectedDate = $state(null);
   let isMobile = $state(false);
+  let skipNextFocus = false;
+  function closePicker() {
+    skipNextFocus = true;
+    open = false;
+    if (typeof requestAnimationFrame !== "undefined") {
+      requestAnimationFrame(() => { skipNextFocus = false; });
+    } else {
+      skipNextFocus = false;
+    }
+  }
 
   // Format helpers — uses dayjs for full format support (MMM, MMMM, etc.)
   function toDayjsFmt(f) {
@@ -329,7 +343,7 @@
       placeholder={useFloatingLabel ? "" : inputPlaceholder}
       {disabled}
       onfocus={() => {
-        if (!disabled) open = true;
+        if (!disabled && !skipNextFocus) open = true;
       }}
       onclick={() => {
         if (!disabled) open = true;
@@ -349,7 +363,7 @@
       class:s-datepicker-mobile={isMobile}
       bind:this={overlayEl}
       use:portal
-      use:dialog={{ onclose: () => (open = false), lockScroll: isMobile }}
+      use:dialog={{ onclose: closePicker, lockScroll: isMobile }}
       role="dialog"
       aria-modal="true"
       aria-label="Date picker"

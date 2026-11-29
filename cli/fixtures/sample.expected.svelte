@@ -1,6 +1,7 @@
 <script>
 import { onMount } from "svelte";
-import { Accordion, Alert, Avatar, BarChart, Breadcrumb, Button, ButtonGroup, Card, Checkbox, Chip, Column, DatePicker, Divider, DoughnutChart, DropdownMenu, FileUpload, Grid, IconButton, Input, LineChart, MultiSelect, Pagination, PieChart, PolarAreaChart, Popover, ProgressBar, RadarChart, Radio, Rating, Row, Select, Skeleton, Slider, Spinner, Stepper, Table, Tabs, Textarea, Toggle, Tooltip } from "svelte-multistyle-ui";
+import { Accordion, Alert, Avatar, Breadcrumb, Button, ButtonGroup, Card, Checkbox, Chip, Column, DatePicker, Divider, DropdownMenu, FileUpload, Grid, IconButton, Input, MultiSelect, Pagination, Popover, ProgressBar, Radio, Rating, Row, Select, Skeleton, Slider, Spinner, Stepper, Table, Tabs, Textarea, Toggle, Tooltip } from "svelte-multistyle-ui";
+import { BarChart, DoughnutChart, LineChart, PieChart, PolarAreaChart, RadarChart } from "svelte-multistyle-ui/charts";
 
   let username = $state("");
   let email = $state("");

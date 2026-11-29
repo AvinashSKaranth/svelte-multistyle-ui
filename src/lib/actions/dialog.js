@@ -57,10 +57,19 @@ export function dialog(node, params = {}) {
     });
   }
 
+  let closed = false;
+  function triggerClose() {
+    if (closed) return;
+    closed = true;
+    currentParams.onclose?.();
+  }
+
   function handleKeydown(e) {
     if (e.key === "Escape") {
+      if (e.defaultPrevented) return;
+      e.preventDefault();
       e.stopPropagation();
-      currentParams.onclose?.();
+      triggerClose();
       return;
     }
 
@@ -86,14 +95,15 @@ export function dialog(node, params = {}) {
     }
   }
 
-  node.addEventListener("keydown", handleKeydown);
+  document.addEventListener("keydown", handleKeydown);
 
   return {
     update(nextParams) {
       currentParams = nextParams || {};
+      closed = false;
     },
     destroy() {
-      node.removeEventListener("keydown", handleKeydown);
+      document.removeEventListener("keydown", handleKeydown);
       if (shouldLock && typeof document !== "undefined") {
         scrollLockCount = Math.max(0, scrollLockCount - 1);
         if (scrollLockCount === 0) {

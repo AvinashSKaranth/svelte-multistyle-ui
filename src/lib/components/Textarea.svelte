@@ -1,6 +1,6 @@
 <script>
   import "./textarea-styles.css";
-  import { defaults } from "../config.js";
+  import { getMultistyleDefaults  } from "../config.js";
   import { cn } from "../utils/cn.js";
 
   /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
@@ -17,13 +17,20 @@
     disabled = false,
     readonly = false,
     required = false,
+    id = "",
     autoresize = false,
+    helperText = "",
+    error = "",
+    oninput: oninputProp,
     class: className = "",
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
 
   let focused = $state(false);
   let hasValue = $derived(
@@ -54,6 +61,7 @@
       e.target.style.height = "auto";
       e.target.style.height = e.target.scrollHeight + "px";
     }
+    oninputProp?.(e);
   }
 </script>
 
@@ -66,10 +74,10 @@
   class:above-label={useAboveLabel}
 >
   {#if useAboveLabel}
-    <label class="s-textarea-label-above" for={internalId}>{displayLabel}</label>
+    <label class="s-textarea-label-above" for={id || internalId}>{displayLabel}</label>
   {/if}
   {#if useFloatingLabel}
-    <label class="s-textarea-floating-label" for={internalId}
+    <label class="s-textarea-floating-label" for={id || internalId}
       >{displayLabel}</label
     >
   {/if}
@@ -83,7 +91,8 @@
     {required}
     {rows}
     {maxlength}
-    id={internalId}
+    aria-invalid={error ? true : undefined}
+    id={id || internalId}
     oninput={handleInput}
     onfocus={() => (focused = true)}
     onblur={() => (focused = false)}
@@ -91,5 +100,10 @@
   ></textarea>
   {#if maxlength}
     <span class="s-textarea-counter">{charCount}/{maxlength}</span>
+  {/if}
+  {#if error}
+    <span class="s-field-error" style="display:block;font-size:12px;color:var(--t-error,#ef4444);margin-top:4px;">{error}</span>
+  {:else if helperText}
+    <span class="s-field-helper" style="display:block;font-size:12px;color:var(--t-text-hint);margin-top:4px;">{helperText}</span>
   {/if}
 </div>

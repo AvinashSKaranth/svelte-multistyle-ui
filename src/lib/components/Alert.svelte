@@ -1,6 +1,6 @@
 <script>
   import "./alert-styles.css";
-  import { defaults, iconClass } from "../config.js";
+  import { getMultistyleDefaults, iconClass  } from "../config.js";
   import { slide } from "svelte/transition";
   import { cn } from "../utils/cn.js";
 
@@ -19,8 +19,11 @@
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
 
   const styleClass = $derived(`s-alert-${style}`);
   const themeClass = $derived(`theme-${theme}`);

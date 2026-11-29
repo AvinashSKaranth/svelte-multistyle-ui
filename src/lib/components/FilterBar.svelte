@@ -1,6 +1,6 @@
 <script>
   import "./filterbar-styles.css";
-  import { defaults } from "../config.js";
+  import { getMultistyleDefaults  } from "../config.js";
   import { cn } from "../utils/cn.js";
   import {
     getOperatorsForType,
@@ -39,8 +39,11 @@
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
   const styleClass = $derived(`s-filter-bar-${style}`);
   const themeClass = $derived(`theme-${theme}`);
 
@@ -198,10 +201,10 @@
   }
 
   // Remove filter
-  function removeFilter(filterId, e) {
+  function removeFilter(filterKey, e) {
     if (e) e.stopPropagation();
-    filters = filters.filter((f) => f.id !== filterId);
-    if (editingFilterId === filterId) {
+    filters = filters.filter((f, i) => (f.id ?? i) !== filterKey);
+    if (editingFilterId === filterKey) {
       editingFilterId = null;
     }
     notifyChange();
@@ -288,12 +291,17 @@
     }
   });
 
-  // Watch for search/conjunction/filter rule changes (including in-place rule edits)
+  // Watch for search/conjunction/filter rule changes (skip initial mount)
+  let _mounted = false;
   $effect(() => {
     const _s = search;
     const _c = conjunction;
     const _a = activeView;
-    const _f = JSON.stringify(filters);
+    if (!_mounted) {
+      _mounted = true;
+      lastNotifiedSignature = JSON.stringify({ filters, conjunction, search, activeView });
+      return;
+    }
     notifyChange();
   });
 
@@ -319,6 +327,7 @@
         const chipEl = e.target.closest(".s-filter-chip");
         if (!chipEl) {
           editingFilterId = null;
+          notifyChange();
         }
       }
 
@@ -561,10 +570,11 @@
   {#if filters.length > 0}
     <div class="s-filter-chips">
       {#each filters as rule, idx (rule.id ?? idx)}
+        {@const ruleKey = rule.id ?? idx}
         {@const field = fieldMap.get(rule.field)}
         {@const type = field?.type || "text"}
         {@const isUnary = isUnaryOperator(rule.operator, type)}
-        {@const isEditing = editingFilterId === rule.id}
+        {@const isEditing = editingFilterId === ruleKey}
 
         <div class="s-filter-chip-wrapper">
           <div
@@ -572,8 +582,8 @@
             class:active={isEditing}
             role="button"
             tabindex="0"
-            onclick={() => (editingFilterId = isEditing ? null : rule.id)}
-            onkeydown={(e) => { if (e.key === 'Enter') editingFilterId = isEditing ? null : rule.id; }}
+            onclick={() => (editingFilterId = isEditing ? null : ruleKey)}
+            onkeydown={(e) => { if (e.key === 'Enter') editingFilterId = isEditing ? null : ruleKey; }}
           >
             <span class="s-filter-chip-field">{getFieldLabel(rule.field)}</span>
             <span class="s-filter-chip-operator">{getOperatorLabel(rule.field, rule.operator)}</span>
@@ -583,7 +593,7 @@
             <button
               type="button"
               class="s-filter-chip-remove"
-              onclick={(e) => removeFilter(rule.id, e)}
+              onclick={(e) => removeFilter(ruleKey, e)}
               aria-label="Remove filter"
             >&times;</button>
           </div>
@@ -741,12 +751,12 @@
                 <button
                   type="button"
                   class="s-filter-editor-del-btn"
-                  onclick={(e) => removeFilter(rule.id, e)}
+                  onclick={(e) => removeFilter(ruleKey, e)}
                 >Remove filter</button>
                 <button
                   type="button"
                   class="s-filter-editor-done-btn"
-                  onclick={() => (editingFilterId = null)}
+                  onclick={() => { editingFilterId = null; notifyChange(); }}
                 >Apply</button>
               </div>
             </div>

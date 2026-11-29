@@ -29,8 +29,8 @@ export const DEFAULT = {
 
 export const ocean = {
   common: {
-    primary: "#0ea5e9", secondary: "#06b6d4",
-    info: "#0ea5e9", success: "#22c55e", warning: "#eab308", error: "#f43f5e",
+    primary: "#0369a1", secondary: "#0e7490",
+    info: "#0369a1", success: "#15803d", warning: "#a16207", error: "#be123c",
     textOnPrimary: "#ffffff",
     buttonRadius: "10px", cardRadius: "12px", inputRadius: "8px", borderWidth: "1.5px",
   },
@@ -40,8 +40,8 @@ export const ocean = {
 
 export const forest = {
   common: {
-    primary: "#22c55e", secondary: "#16a34a",
-    info: "#06b6d4", success: "#16a34a", warning: "#eab308", error: "#ef4444",
+    primary: "#15803d", secondary: "#166534",
+    info: "#0e7490", success: "#15803d", warning: "#a16207", error: "#b91c1c",
     textOnPrimary: "#ffffff",
     buttonRadius: "8px", cardRadius: "12px", inputRadius: "8px", borderWidth: "1.5px",
   },
@@ -51,8 +51,8 @@ export const forest = {
 
 export const rose = {
   common: {
-    primary: "#f43f5e", secondary: "#e11d48",
-    info: "#fb7185", success: "#22c55e", warning: "#facc15", error: "#e11d48",
+    primary: "#be123c", secondary: "#9f1239",
+    info: "#be123c", success: "#15803d", warning: "#a16207", error: "#be123c",
     textOnPrimary: "#ffffff",
     buttonRadius: "12px", cardRadius: "14px", inputRadius: "8px", borderWidth: "1.5px",
   },

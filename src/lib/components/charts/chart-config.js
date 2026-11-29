@@ -103,6 +103,14 @@ export function palette(n, tokens) {
  * Build a Chart.js data object from the canonical user-facing API.
  */
 export function buildData(type, { data, series, labels }, tokens) {
+  // Native Chart.js { labels, datasets } pass-through
+  if (data && typeof data === "object" && !Array.isArray(data) && Array.isArray(data.datasets)) {
+    return {
+      labels: data.labels ?? labels ?? [],
+      datasets: data.datasets,
+    };
+  }
+
   // Normalize object-style data: {q1:12, q2:19} → labels=["q1","q2"], data=[12,19]
   if (
     data &&

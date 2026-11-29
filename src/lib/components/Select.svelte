@@ -1,7 +1,7 @@
 <script>
   import "./select-styles.css";
   import { portal } from "../actions/portal.js";
-  import { defaults } from "../config.js";
+  import { getMultistyleDefaults  } from "../config.js";
   import { cn } from "../utils/cn.js";
 
   /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
@@ -24,8 +24,11 @@
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
 
   const isMultiple = $derived(multiple === true || multiple === "true" || multiple === "");
   const isSearchable = $derived(
@@ -165,7 +168,9 @@
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       if (open && highlightedIndex >= 0 && highlightedIndex < filteredOptions.length) {
-        selectOption(filteredOptions[highlightedIndex]);
+        const opt = filteredOptions[highlightedIndex];
+        const optVal = opt && typeof opt === "object" ? opt.value : opt;
+        if (multiple) toggleMulti(optVal); else selectSingle(optVal);
       } else {
         open = !open;
         focused = true;

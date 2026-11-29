@@ -6,4 +6,4 @@
  * Per-component `style`/`theme` props still override these defaults.
  */
 
-export { defaults, initMultistyleUI, iconClass } from "./config.svelte.js";
+export { defaults, initMultistyleUI, getMultistyleDefaults, iconClass } from "./config.svelte.js";

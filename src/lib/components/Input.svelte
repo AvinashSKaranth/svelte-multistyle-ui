@@ -1,7 +1,7 @@
 <script>
   import "./input-styles.css";
   import "./liquid-glass-field.css";
-  import { defaults, iconClass } from "../config.js";
+  import { getMultistyleDefaults, iconClass  } from "../config.js";
   import { cn } from "../utils/cn.js";
 
   /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
@@ -38,12 +38,17 @@
     form = undefined,
     inputmode = undefined,
     spellcheck = undefined,
+    helperText = "",
+    error = "",
     class: className = "",
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
 
   let focused = $state(false);
   let hasValue = $derived(
@@ -102,6 +107,7 @@
       {readonly}
       {required}
       {name}
+      aria-invalid={error ? true : undefined}
       id={internalId}
       {min}
       {max}
@@ -128,4 +134,9 @@
       <span class="s-input-icon s-input-icon-end {iconClass}">{iconEnd}</span>
     {/if}
   </div>
+  {#if error}
+    <span class="s-field-error" style="display:block;font-size:12px;color:var(--t-error,#ef4444);margin-top:4px;">{error}</span>
+  {:else if helperText}
+    <span class="s-field-helper" style="display:block;font-size:12px;color:var(--t-text-hint);margin-top:4px;">{helperText}</span>
+  {/if}
 </div>

@@ -99,6 +99,7 @@ function walkNode(node, stateNames, errors, warnings, depth) {
   }
 
   validateBind(node, entry, stateNames, errors);
+  validateProps(node, errors);
 
   if ((node.children != null || node.text != null) && entry.kind === "leaf") {
     warnings.push(`Component "${node.component}" takes no children; ignoring.`);
@@ -118,6 +119,17 @@ function walkNode(node, stateNames, errors, warnings, depth) {
   if (Array.isArray(node.children)) walkBody(node.children, stateNames, errors, warnings, depth + 1);
 }
 
+const VALID_KEY_RE = /^[A-Za-z_$][\w$-]*$/;
+
+function validateProps(node, errors) {
+  if (!node.props || typeof node.props !== "object") return;
+  for (const k of Object.keys(node.props)) {
+    if (!VALID_KEY_RE.test(k)) {
+      errors.push(`Invalid prop name "${k}" on ${node.component}; must match /^[A-Za-z_$][\\w$-]*$/.`);
+    }
+  }
+}
+
 function validateBind(node, entry, stateNames, errors) {
   const bind = node.bind;
   if (bind == null) return;
@@ -131,6 +143,10 @@ function validateBind(node, entry, stateNames, errors) {
   }
   if (typeof bind === "object" && !Array.isArray(bind)) {
     for (const [prop, refName] of Object.entries(bind)) {
+      if (!VALID_KEY_RE.test(prop)) {
+        errors.push(`Invalid bind prop name "${prop}" on ${node.component}.`);
+        continue;
+      }
       if (typeof refName !== "string") {
         errors.push(`bind.${prop} must be a variable name string.`);
         continue;

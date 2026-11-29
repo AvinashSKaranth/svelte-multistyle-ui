@@ -32,7 +32,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--t-text-on-primary, var(--t-surface, #fff));
   position: absolute;
   top: 2px;
   left: 2px;
@@ -119,8 +119,8 @@
   box-shadow: var(--t-shadow-sm), inset 0 1px 0 rgba(255,255,255,0.3);
 }
 .s-toggle-liquid-glass.checked .s-toggle-track { background: color-mix(in srgb, var(--t-primary) 60%, transparent); }
-.s-toggle-input:focus-visible + .s-toggle-track,
-.s-toggle-input:focus-visible {
+.s-toggle input:focus-visible + .s-toggle-track,
+.s-toggle input:focus-visible {
   outline: 2px solid var(--t-primary);
   outline-offset: 2px;
 }

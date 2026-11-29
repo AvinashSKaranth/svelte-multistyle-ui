@@ -6,7 +6,7 @@
   import Select from "./Select.svelte";
   import Drawer from "./Drawer.svelte";
   import Modal from "./Modal.svelte";
-  import { defaults } from "../config.js";
+  import { getMultistyleDefaults  } from "../config.js";
   import { cn } from "../utils/cn.js";
   import { filterItems } from "../utils/filter.js";
   import { normalizeDiscovery } from "../utils/dbmr.js";
@@ -92,7 +92,7 @@
     // Snippets
     header: headerSnippet,
     headerActions: headerActionsSnippet,
-    filters: filtersSnippet,
+    filterBar: filtersSnippet,
     bulkActions: bulkActionsSnippet,
     cell: cellSnippet,
     rowActions: rowActionsSnippet,
@@ -104,8 +104,11 @@
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
   const styleClass = $derived(`s-crud-view-${style}`);
   const themeClass = $derived(`theme-${theme}`);
 
@@ -124,9 +127,12 @@
   let initialItemSnapshot = $state({});
   let draftItem = $state({});
   let isNewItem = $state(false);
+  const crudUid = $props.id();
+  const deleteTitleId = `crud-delete-title-${crudUid}`;
   let saving = $state(false);
   let deleting = $state(false);
   let actionError = $state("");
+  let deleteError = $state("");
 
   const discoveredFields = $derived(normalizeDiscovery(discovery));
 
@@ -260,6 +266,17 @@
       : filteredDataset.length
   );
   const totalPages = $derived(Math.max(1, Math.ceil(totalItems / Math.max(1, perPage))));
+  const visiblePages = $derived.by(() => {
+    if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1);
+    const pages = [1];
+    const start = Math.max(2, currentPage - 1);
+    const end = Math.min(totalPages - 1, currentPage + 1);
+    if (start > 2) pages.push("...");
+    for (let p = start; p <= end; p++) pages.push(p);
+    if (end < totalPages - 1) pages.push("...");
+    pages.push(totalPages);
+    return pages;
+  });
 
   $effect(() => {
     if (hasKnownTotal && currentPage > totalPages && totalPages > 0) {
@@ -282,9 +299,10 @@
     return item;
   }
 
+  const selectedKeySet = $derived(new Set(selected.map(getRowKey)));
+
   function isRowSelected(item) {
-    const key = getRowKey(item);
-    return selected.some((s) => getRowKey(s) === key);
+    return selectedKeySet.has(getRowKey(item));
   }
 
   const isAllSelected = $derived(
@@ -553,7 +571,7 @@
     openMenuIndex = null;
     itemToDelete = item;
     isBulkDelete = false;
-    actionError = "";
+    deleteError = "";
     deleteModalOpen = true;
   }
 
@@ -561,31 +579,47 @@
     if (selected.length === 0) return;
     itemToDelete = null;
     isBulkDelete = true;
-    actionError = "";
+    deleteError = "";
     deleteModalOpen = true;
   }
 
   async function confirmDelete() {
     if (deleting) return;
-    actionError = "";
+    deleteError = "";
     deleting = true;
 
     try {
       if (isBulkDelete) {
-        let res;
+        let deletedKeys;
         if (onbulkdelete) {
-          res = await onbulkdelete(selected);
+          const res = await onbulkdelete(selected);
+          if (res === false) return;
+          deletedKeys = new Set(selected.map(getRowKey));
         } else if (serverSide && ondelete) {
-          await Promise.all(selected.map((item) => ondelete(item)));
+          deletedKeys = new Set();
+          const results = await Promise.allSettled(
+            selected.map(async (item) => {
+              const r = await ondelete(item);
+              if (r !== false) deletedKeys.add(getRowKey(item));
+            })
+          );
+          const rejected = results.find((r) => r.status === "rejected");
+          if (deletedKeys.size === 0 && rejected) {
+            throw rejected.reason;
+          }
+        } else {
+          deletedKeys = new Set(selected.map(getRowKey));
         }
-        if (res === false) return;
-        const deletedKeys = new Set(selected.map(getRowKey));
         if (data && Array.isArray(data)) {
           data = data.filter((d) => !deletedKeys.has(getRowKey(d)));
         } else if (items && Array.isArray(items)) {
           items = items.filter((d) => !deletedKeys.has(getRowKey(d)));
         }
-        selected = [];
+        selected = selected.filter((s) => !deletedKeys.has(getRowKey(s)));
+        if (selected.length > 0) {
+          deleteError = `${selected.length} item(s) could not be deleted.`;
+          return;
+        }
       } else if (itemToDelete) {
         const res = await ondelete?.(itemToDelete);
         if (res === false) return;
@@ -602,7 +636,7 @@
         }
       }
     } catch (err) {
-      actionError = err?.message || "Delete failed";
+      deleteError = err?.message || "Delete failed";
       return;
     } finally {
       deleting = false;
@@ -753,6 +787,7 @@
               <button
                 type="button"
                 role="tab"
+                aria-selected={activeDetailTab === "details"}
                 class="s-crud-nav-tab"
                 class:active={activeDetailTab === "details"}
                 onclick={() => (activeDetailTab = "details")}
@@ -771,6 +806,7 @@
                 <button
                   type="button"
                   role="tab"
+                  aria-selected={activeDetailTab === child.name}
                   class="s-crud-nav-tab"
                   class:active={activeDetailTab === child.name}
                   onclick={() => handleSelectChildTab(child)}
@@ -860,7 +896,8 @@
                       if (activeChild?.onadd) {
                         activeChild.onadd(activeItem);
                       } else if (activeItem) {
-                        const newChild = { id: 'c_' + Date.now(), title: `New ${activeChild?.label || 'Item'} ${childItems ? childItems.length + 1 : 1}`, pages: 10, order: childItems ? childItems.length + 1 : 1 };
+                        const newChild = {};
+                        for (const cCol of childCols) newChild[cCol.key] = "";
                         if (!activeItem[activeChild.name]) activeItem[activeChild.name] = [];
                         activeItem[activeChild.name] = [...activeItem[activeChild.name], newChild];
                       }
@@ -1172,7 +1209,10 @@
     {/if}
 
     <!-- DATA TABLE -->
-    <div class="s-crud-table-container">
+    <div class="s-crud-table-container" aria-busy={loading}>
+      {#if loading}
+        <div class="s-crud-loading-bar" style="padding:8px 14px;font-size:12.5px;color:var(--t-text-hint);border-bottom:1px solid var(--t-card-border-color,#e2e8f0);">Loading...</div>
+      {/if}
       <div class="s-crud-table-scroll">
         <table class="s-crud-table">
           <thead>
@@ -1372,16 +1412,16 @@
             >&laquo;</button>
 
             {#if hasKnownTotal}
-              {#each Array.from({ length: totalPages }, (_, i) => i + 1) as p}
-                {#if p === 1 || p === totalPages || (p >= currentPage - 1 && p <= currentPage + 1)}
+              {#each visiblePages as p}
+                {#if p === "..."}
+                  <span style="padding: 0 4px; opacity: 0.5;">...</span>
+                {:else}
                   <button
                     type="button"
                     class="s-crud-page-btn"
                     class:active={p === currentPage}
                     onclick={() => { currentPage = p; notifyParamsChange(); }}
                   >{p}</button>
-                {:else if p === currentPage - 2 || p === currentPage + 2}
-                  <span style="padding: 0 4px; opacity: 0.5;">...</span>
                 {/if}
               {/each}
             {:else}
@@ -1502,12 +1542,12 @@
   {#if deleteModalOpen}
     <div
       use:portal
-      use:dialog={{ onclose: () => { deleteModalOpen = false; itemToDelete = null; actionError = ""; } }}
+      use:dialog={{ onclose: () => { deleteModalOpen = false; itemToDelete = null; deleteError = ""; } }}
       class={cn("s-crud-modal-overlay", styleClass, themeClass)}
       transition:fade={{ duration: 150 }}
       role="dialog"
       aria-modal="true"
-      aria-labelledby="crud-delete-title"
+      aria-labelledby={deleteTitleId}
     >
       <div
         class="s-crud-delete-modal"
@@ -1530,16 +1570,16 @@
                 <line x1="12" y1="16" x2="12.01" y2="16"></line>
               </svg>
             </div>
-            <h3 id="crud-delete-title" class="s-crud-modal-title">
+            <h3 id={deleteTitleId} class="s-crud-modal-title">
               {isBulkDelete ? `Delete ${selected.length} items` : deleteConfirmTitle}
             </h3>
           </div>
 
           <p class="s-crud-modal-desc">{getDeleteMessage()}</p>
 
-          {#if actionError}
+          {#if deleteError}
             <div class="s-crud-action-error" role="alert" style="color: var(--t-error, #dc2626); background: color-mix(in srgb, var(--t-error, #dc2626) 10%, transparent); padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 13px;">
-              {actionError}
+              {deleteError}
             </div>
           {/if}
 
@@ -1548,7 +1588,7 @@
               type="button"
               class="s-crud-btn-cancel"
               disabled={deleting}
-              onclick={() => { deleteModalOpen = false; itemToDelete = null; actionError = ""; }}
+              onclick={() => { deleteModalOpen = false; itemToDelete = null; deleteError = ""; }}
             >Cancel</button>
             <button
               type="button"

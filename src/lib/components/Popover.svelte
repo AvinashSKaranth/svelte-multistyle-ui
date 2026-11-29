@@ -1,6 +1,6 @@
 <script>
   import "./popover-styles.css";
-  import { defaults } from "../config.js";
+  import { getMultistyleDefaults  } from "../config.js";
   import { fly } from "svelte/transition";
   import { cn } from "../utils/cn.js";
 
@@ -19,11 +19,16 @@
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
   const styleClass = $derived(`s-popover-${style}`);
   const themeClass = $derived(`theme-${theme}`);
 
+  const uid = $props.id();
+  const popoverId = `popover-${uid}`;
   let popoverEl = $state(null);
   let triggerEl = $state(null);
   let isOpen = $state(false);
@@ -86,9 +91,11 @@
     bind:this={triggerEl}
     class="s-popover-trigger"
     onclick={toggle}
-    onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") toggle(); }}
+    onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } }}
     role="button"
     tabindex="0"
+    aria-haspopup="dialog"
+    aria-controls={popoverId}
     aria-expanded={effectiveOpen}
   >
     {@render children?.()}
@@ -97,6 +104,7 @@
   {#if effectiveOpen}
     <div
       bind:this={popoverEl}
+      id={popoverId}
       class="s-popover popover-{position}"
       transition:fly={{
         y: position === "bottom" ? -8 : position === "top" ? 8 : 0,

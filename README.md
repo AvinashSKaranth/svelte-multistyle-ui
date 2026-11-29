@@ -21,7 +21,7 @@ npm install svelte-multistyle-ui
 pnpm add svelte-multistyle-ui
 ```
 
-> Peer dependencies are Svelte `^5.0.0`, Chart.js `^4.5.1` for data charts, and Mermaid `^12.3.0` for Mermaid diagrams.
+> Peer dependencies are Svelte `^5.20.0`, plus optional Chart.js `^4.5.1` (for `svelte-multistyle-ui/charts`) and Mermaid `^12.3.0` (for `MermaidChart`).
 
 ## LLM skill
 
@@ -89,7 +89,7 @@ The library exports the following components from `svelte-multistyle-ui`:
 - Navigation: `Breadcrumb`, `Pagination`, `Stepper`
 - Data display: `Avatar`, `Chip`, `Tooltip`, `ProgressBar`, `Table`, `Spinner`, `Skeleton`, `Rating`
 - Feedback: `Alert`, `Toast`
-- Charts: `BarChart`, `LineChart`, `PieChart`, `DoughnutChart`, `RadarChart`, `PolarAreaChart`, `ScatterChart`, `BubbleChart`, `StackedBarChart`, `StackedLineChart`, `ComboChart`, `MermaidChart`
+- Charts (`svelte-multistyle-ui/charts`): `BarChart`, `LineChart`, `PieChart`, `DoughnutChart`, `RadarChart`, `PolarAreaChart`, `ScatterChart`, `BubbleChart`, `StackedBarChart`, `StackedLineChart`, `ComboChart`, `MermaidChart`
 - Graphs: `GraphEditor` for flowcharts and executable blueprints
 - Aggregate / CRUD: [`FilterBar`](skill/references/FilterBar.md), [`CrudView`](skill/references/CrudView.md) (with `createDbmrClient`, `normalizeDiscovery`, `mapOptionsToCrudProps`, `serializeDbmrQuery`, `buildDbmrFilterAst`, `serializeDbmrQueryBody`)
 
@@ -311,7 +311,7 @@ Chart components are thin styled wrappers around [Chart.js](https://www.chartjs.
 
 ```svelte
 <script>
-  import { BarChart } from 'svelte-multistyle-ui';
+  import { BarChart } from 'svelte-multistyle-ui/charts';
   import 'svelte-multistyle-ui/theme.css';
 
   const data = {
@@ -335,7 +335,7 @@ npm install svelte-multistyle-ui mermaid
 
 ```svelte
 <script>
-  import { MermaidChart } from 'svelte-multistyle-ui';
+  import { MermaidChart } from 'svelte-multistyle-ui/charts';
   import 'svelte-multistyle-ui/theme.css';
 
   const source = 'flowchart LR\n  A[Draft] --> B[Review] --> C[Publish]';

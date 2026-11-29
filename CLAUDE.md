@@ -125,5 +125,5 @@ Playwright tests live in `tests/visual-demo.spec.js`. They load the root route (
 
 - `src/routes/+page.svelte` duplicates some theme default values for its Theme Editor; the authoritative source for presets is `src/lib/themes/presets.js`, and `src/lib/components/theme-base.css` is the authoritative `:root` token default. `theme.css` is generated from both.
 - `src/routes/+layout.js` sets `export const prerender = true` — the entire gallery is prerendered to `docs/` by `adapter-static`.
-- `README.md` is the generic Vite + Svelte template readme and does not describe this library.
+- `README.md` documents installation, quick start, global config, components, charts (`svelte-multistyle-ui/charts`), `CrudView`/`FilterBar` (`dbmr` or custom discovery), theming, and the CLI generator.
 - No Cursor rules (`.cursor/rules/`, `.cursorrules`) or GitHub Copilot instructions (`.github/copilot-instructions.md`) were found in this repository.

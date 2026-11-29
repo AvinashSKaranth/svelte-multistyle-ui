@@ -1,6 +1,6 @@
 <script>
   import "./dropdown-styles.css";
-  import { defaults } from "../config.js";
+  import { getMultistyleDefaults  } from "../config.js";
   import { fly } from "svelte/transition";
   import { cn } from "../utils/cn.js";
 
@@ -20,8 +20,11 @@
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
   const styleClass = $derived(`s-dropdown-${style}`);
   const themeClass = $derived(`theme-${theme}`);
   const variantClass = $derived(`dropdown-${color}`);

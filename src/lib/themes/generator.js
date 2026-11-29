@@ -150,7 +150,7 @@ export function generateThemeCss(name, config, override = null) {
   const lightMap = mergeLayer(resolveLight(config), override?.light);
   const darkMap = mergeLayer(resolveDark(config), override?.dark);
   const light = `.theme-${name} {\n${emit(lightMap)}\n}`;
-  const dark = `html.dark .theme-${name} {\n${emit(darkMap)}\n}`;
+  const dark = `html.dark .theme-${name},\nhtml.dark.theme-${name} {\n${emit(darkMap)}\n}`;
   return { light, dark };
 }
 

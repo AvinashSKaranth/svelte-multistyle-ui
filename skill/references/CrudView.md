@@ -37,6 +37,7 @@ Full CRUD list, filter, sort, pagination, bulk-actions, detail/edit view, and hi
 | `onsave` | function | — | `async (draft, initial, { isNew }) => savedRecord \| false \| void` (throws to show error) |
 | `ondelete` / `onbulkdelete` | function | — | `async (item \| items) => false \| void` (throws to show error) |
 | `onexport` / `onimport` / `onarchive` / `oncreate` / `onview` / `onedit` | function | — | action callbacks |
+| `filterBar` | snippet | — | custom filter bar snippet (replaces default `FilterBar`) |
 
 ## dbmr & Custom Backend Helpers
 

@@ -90,7 +90,8 @@ const BIND_TYPE = {
   Rating: "number",
   FilterBar: "array",
   CrudView: "array",
-  GraphEditor: "object",
+  Toast: "array",
+  GraphEditor: "graph",
 };
 
 const CONFIG_KEYS = new Set(["style", "theme", "mode"]);
@@ -422,7 +423,7 @@ function buildAutoState(nodes, used = new Set()) {
 function makeStateName(node, entry, used) {
   const props = node.props || {};
   const raw = props.label || props.placeholder || props.title || entry.importName;
-  const parts = String(raw)
+  let parts = String(raw)
     .toLowerCase()
     .replace(/[^a-z0-9_$]+/g, " ")
     .trim()
@@ -460,6 +461,8 @@ function defaultValue(type) {
       return false;
     case "array":
       return [];
+    case "graph":
+      return { nodes: [], edges: [] };
     case "object":
       return {};
     default:

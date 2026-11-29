@@ -193,7 +193,7 @@
 }
 .s-crud-bulk-delete-btn:hover {
   background: var(--t-error, #ef4444);
-  color: #fff;
+  color: var(--t-text-on-primary, #fff);
 }
 
 .s-crud-bulk-clear-btn {
@@ -969,7 +969,7 @@
   background: var(--t-error, #ef4444);
   border: none;
   border-radius: var(--t-btn-radius, 6px);
-  color: #ffffff;
+  color: var(--t-text-on-primary, #ffffff);
   cursor: pointer;
   transition: all 0.15s;
 }

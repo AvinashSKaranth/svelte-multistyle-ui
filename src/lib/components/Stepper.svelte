@@ -1,6 +1,6 @@
 <script>
   import "./stepper-styles.css";
-  import { defaults } from "../config.js";
+  import { getMultistyleDefaults  } from "../config.js";
   import { cn } from "../utils/cn.js";
 
   /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
@@ -15,8 +15,11 @@
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
 
   const styleClass = $derived(`s-stepper-${style}`);
   const themeClass = $derived(`theme-${theme}`);
@@ -63,12 +66,14 @@
 </script>
 
 <div class={cn("s-stepper-wrap", className)}>
-  <div class="s-stepper {styleClass} {themeClass}" bind:this={el} {...rest}>
+  <div class="s-stepper {styleClass} {themeClass}" role="list" bind:this={el} {...rest}>
     {#each steps as step, i}
       <div
         class="s-stepper-step"
         class:completed={i < current}
         class:active={i === current}
+        role="listitem"
+        aria-current={i === current ? "step" : undefined}
       >
         <div class="s-stepper-circle">{i + 1}</div>
         <span class="s-stepper-label">{step.label}</span>

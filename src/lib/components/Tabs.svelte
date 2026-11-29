@@ -1,6 +1,6 @@
 <script>
   import "./tabs-styles.css";
-  import { defaults } from "../config.js";
+  import { getMultistyleDefaults  } from "../config.js";
   import { cn } from "../utils/cn.js";
 
   /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
@@ -15,11 +15,15 @@
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
 
   const styleClass = $derived(`s-tabs-${style}`);
   const themeClass = $derived(`theme-${theme}`);
+  const hasActiveMatch = $derived(tabs.some((t) => t.id === active));
 
   function handleTabKeydown(e, idx) {
     if (!tabs || tabs.length === 0) return;
@@ -38,7 +42,7 @@
 
 <div class={cn("s-tabs", styleClass, themeClass, className)} role="tablist" {...rest}>
   {#each tabs as tab, idx}
-    {@const isActive = active === tab.id || (!active && idx === 0)}
+    {@const isActive = active === tab.id || (!hasActiveMatch && idx === 0)}
     <button type="button"
       class="s-tab"
       class:active={active === tab.id}

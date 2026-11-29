@@ -1,6 +1,6 @@
 <script>
   import { tick } from "svelte";
-  import { defaults } from "../config.js";
+  import { getMultistyleDefaults  } from "../config.js";
   import { cn } from "../utils/cn.js";
   import "./input-styles.css";
   import "./textarea-styles.css";
@@ -32,8 +32,11 @@
     class: className = "",
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
   const multiline = $derived(variant === "multiline");
   const form = $derived(multiline ? "s-textarea" : "s-input");
   const formClasses = $derived(style === "liquid-glass" ? "" : `${form}-wrapper ${form}-${style} focused`);

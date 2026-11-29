@@ -29,7 +29,7 @@
 </script>
 
 <script>
-  import { defaults } from "../../config.js";
+  import { getMultistyleDefaults  } from "../../config.js";
   import { cn } from "../../utils/cn.js";
   import "./chart-styles.css";
   import "./mermaid-chart-styles.css";
@@ -45,9 +45,19 @@
   let { source = "", title = "", diagramTheme, style: styleProp, theme: themeProp, class: className = "" } = $props();
 
   const instanceId = $props.id();
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
-  const dark = $derived(defaults.mode === "dark" || (defaults.mode === "system" && defaults.systemDark));
+  const _cfg = getMultistyleDefaults();
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
+  let domDark = $state(typeof document !== "undefined" ? document.documentElement.classList.contains("dark") : false);
+  $effect(() => {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    const ob = new MutationObserver(() => { domDark = root.classList.contains("dark"); });
+    ob.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => ob.disconnect();
+  });
+  const dark = $derived(_cfg.mode === "dark" || (_cfg.mode === "system" && _cfg.systemDark) || domDark);
   let svg = $state("");
   let error = $state("");
   let loading = $state(false);

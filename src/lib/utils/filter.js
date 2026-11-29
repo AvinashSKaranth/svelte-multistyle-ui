@@ -262,6 +262,10 @@ export function filterItems(items = [], options = {}) {
   });
 }
 
+function escapeLike(val) {
+  return String(val ?? "").replace(/([%_\\])/g, "\\$1");
+}
+
 function daysAgoIsoDate(days) {
   const d = new Date(Date.now() - days * 86400000);
   return d.toISOString().slice(0, 10);
@@ -475,16 +479,16 @@ export function buildDbmrFilterAst(filters = [], conjunction = "and") {
         if (val !== undefined && val !== "") conditions.push([col, "!=", val]);
         break;
       case "contains":
-        if (val !== undefined && val !== "") conditions.push([col, "like", `%${val}%`]);
+        if (val !== undefined && val !== "") conditions.push([col, "like", `%${escapeLike(val)}%`]);
         break;
       case "not_contains":
-        if (val !== undefined && val !== "") conditions.push([col, "not like", `%${val}%`]);
+        if (val !== undefined && val !== "") conditions.push([col, "not like", `%${escapeLike(val)}%`]);
         break;
       case "starts_with":
-        if (val !== undefined && val !== "") conditions.push([col, "like", `${val}%`]);
+        if (val !== undefined && val !== "") conditions.push([col, "like", `${escapeLike(val)}%`]);
         break;
       case "ends_with":
-        if (val !== undefined && val !== "") conditions.push([col, "like", `%${val}`]);
+        if (val !== undefined && val !== "") conditions.push([col, "like", `%${escapeLike(val)}`]);
         break;
       case "in":
       case "is_any_of":

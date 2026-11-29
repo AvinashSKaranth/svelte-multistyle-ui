@@ -1,7 +1,8 @@
 <script>
   import { untrack } from "svelte";
   import { on } from "svelte/events";
-  import { defaults } from "../config.js";
+  import { getMultistyleDefaults } from "../config.js";
+  const _cfg = getMultistyleDefaults();
   import { graphNodeTypes, createGraph, createGraphNode, connectGraphNodes, edgeStyles, orientFlowGraph, parseGraph, pruneGraphEdges } from "../graph/index.js";
   import { getDefinition, getPorts } from "../graph/node-types.js";
   import { arrowPath, constrainFlowSize, flowPortPoint, flowShape, flowSizeLimit, graphBounds, nodeSize, portPoint, wirePath } from "../graph/geometry.js";
@@ -489,7 +490,7 @@
       event.preventDefault();
       stepHistory(event.shiftKey);
     } else if (event.key === "Delete" || event.key === "Backspace") {
-      if (event.target.closest("button, a, [role='button'], [role='menuitem']")) return;
+      if (event.target.closest(".s-graph-palette, .s-graph-toolbar, .s-graph-inspector, a, [role='menuitem']")) return;
       event.preventDefault();
       removeSelected();
     }
@@ -497,7 +498,7 @@
 </script>
 
 <div
-  class="s-graph-editor s-graph-editor-{style ?? defaults.style} theme-{theme ?? defaults.theme} {className}"
+  class="s-graph-editor s-graph-editor-{style ?? _cfg.style} theme-{theme ?? _cfg.theme} {className}"
   data-mode={mode}
   role="region"
   aria-label="Graph editor"

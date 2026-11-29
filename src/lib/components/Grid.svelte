@@ -1,11 +1,14 @@
 <script>
   import "./grid-styles.css";
+  import { getMultistyleDefaults } from "../config.js";
   import { cn } from "../utils/cn.js";
 
   /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
 
 
   let {
+    style: styleProp,
+    theme: themeProp,
     columns = 1,
     gap = "8px",
     rows = undefined,
@@ -37,6 +40,10 @@
     evenly: "space-evenly",
   };
 
+  const _cfg = getMultistyleDefaults();
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
+
   const templateColumns = $derived(
     minColumnWidth && (columns === "auto" || columns === "auto-fill")
       ? `repeat(auto-fill, minmax(${minColumnWidth}, 1fr))`
@@ -50,6 +57,6 @@
   );
 </script>
 
-<div class={cn("s-grid", className)} style={styleStr} {...rest}>
+<div class={cn("s-grid", `s-grid-${style}`, `theme-${theme}`, className)} style={styleStr} {...rest}>
   {@render children?.()}
 </div>

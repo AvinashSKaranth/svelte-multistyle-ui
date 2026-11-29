@@ -4,7 +4,7 @@
  */
 
 const ALLOWED_TAGS = new Set([
-  "p", "div", "span", "br", "b", "i", "strong", "em", "u", "s", "sup", "sub", "font",
+  "p", "div", "span", "br", "b", "i", "strong", "em", "u", "s", "strike", "sup", "sub", "font",
   "ul", "ol", "li", "blockquote", "pre", "code",
   "table", "thead", "tbody", "tr", "td", "th", "caption",
   "figure", "figcaption", "img", "a", "iframe", "hr", "h1", "h2", "h3", "h4", "h5", "h6",
@@ -18,7 +18,7 @@ const FORBIDDEN_TAGS = new Set([
 const ALLOWED_ATTRS = new Set([
   "href", "title", "target", "rel",
   "src", "alt", "width", "height",
-  "align", "class", "style",
+  "align", "style",
   "color", "face", "size",
   "colspan", "rowspan",
   "frameborder", "allowfullscreen",
@@ -109,7 +109,8 @@ function cleanNode(node) {
       }
 
       if (!ALLOWED_TAGS.has(tag)) {
-        // Unwrap unknown tags (keep children).
+        // Clean children first, then unwrap the unknown tag so nested XSS payloads cannot bypass cleaning.
+        cleanNode(child);
         const parent = child.parentNode;
         while (child.firstChild) {
           parent.insertBefore(child.firstChild, child);
@@ -139,6 +140,10 @@ function cleanNode(node) {
           if (safeSrc) child.setAttribute("src", safeSrc);
           else child.removeAttribute("src");
         }
+      }
+
+      if (tag === "a" && child.getAttribute("target") === "_blank") {
+        child.setAttribute("rel", "noopener noreferrer");
       }
 
       cleanNode(child);
@@ -201,6 +206,9 @@ export function sanitizeURL(url, { allowDataImage = false } = {}) {
   if (allowDataImage && SAFE_DATA_IMAGE_RE.test(normalized)) {
     return trimmed;
   }
+
+  // Reject protocol-relative //host URLs
+  if (normalized.startsWith("//")) return "";
 
   // Allow relative paths (e.g. /foo, ./bar, ../baz, #anchor, ?query) without protocol-relative //
   if (/^(\/(?!\/)|\.\/|\.\.\/|#|\?)/.test(normalized)) {

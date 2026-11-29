@@ -1,6 +1,6 @@
 <script>
   import "./texteditor-styles.css";
-  import { defaults } from "../config.js";
+  import { getMultistyleDefaults  } from "../config.js";
   import { cn } from "../utils/cn.js";
   import { onMount, onDestroy } from "svelte";
   import { TextEditorCore } from "./text-editor-core/index.js";
@@ -25,8 +25,11 @@
     ...rest
   } = $props();
 
-  const style = $derived(styleProp ?? defaults.style);
-  const theme = $derived(themeProp ?? defaults.theme);
+  const _cfg = getMultistyleDefaults();
+
+
+  const style = $derived(styleProp ?? _cfg.style);
+  const theme = $derived(themeProp ?? _cfg.theme);
 
   const styleClass = $derived(`s-texteditor-${style}`);
   const themeClass = $derived(`theme-${theme}`);
