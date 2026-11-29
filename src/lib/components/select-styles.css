@@ -44,6 +44,8 @@
   pointer-events: none;
   color: var(--t-border);
   transition: color 0.2s, transform 0.2s;
+  display: flex;
+  align-items: center;
 }
 .s-select-wrapper.focused .s-select-arrow,
 .s-select-wrapper.open .s-select-arrow {
@@ -59,6 +61,59 @@
 .s-select-placeholder {
   color: var(--t-text-muted);
 }
+
+/* Multi-select chips container & chip pills */
+.s-select-wrapper.multiple .s-select-control {
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 56px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+  padding-right: 36px;
+}
+.s-select-chips, .mselect-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+.s-select-chip, .mselect-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  font-size: 13px;
+  background: color-mix(in srgb, var(--t-primary) 12%, var(--t-surface));
+  color: var(--t-primary);
+  border-radius: var(--t-btn-radius, 999px);
+  border: 1px solid color-mix(in srgb, var(--t-primary) 20%, transparent);
+  transition: all 0.15s ease;
+  line-height: 1.2;
+}
+.s-select-chip-label {
+  line-height: 1.2;
+}
+.s-select-chip-remove, .s-mselect-chip-remove {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  font-size: 14px;
+  line-height: 1;
+  padding: 0 2px;
+  margin-left: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.7;
+  transition: opacity 0.15s;
+}
+.s-select-chip-remove:hover, .s-mselect-chip-remove:hover {
+  opacity: 1;
+}
+
+/* Dropdown */
 .s-select-dropdown {
   position: fixed;
   background: var(--t-surface);
@@ -66,10 +121,70 @@
   border-radius: var(--t-card-radius);
   box-shadow: var(--t-shadow-md);
   z-index: 10000;
-  max-height: 200px;
+  max-height: 250px;
   overflow-y: auto;
   box-sizing: border-box;
+  color: var(--t-text);
 }
+
+/* Search Box */
+.s-select-search-box {
+  padding: 8px;
+  position: sticky;
+  top: 0;
+  background: var(--t-surface);
+  border-bottom: 1px solid var(--t-border);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.s-select-search-icon {
+  display: flex;
+  align-items: center;
+  color: var(--t-text-muted, #888);
+  flex-shrink: 0;
+}
+.s-select-search-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  font-size: 13px;
+  border-radius: var(--t-btn-radius, 6px);
+  border: 1px solid var(--t-border);
+  background: color-mix(in srgb, var(--t-text) 3%, var(--t-surface));
+  color: var(--t-text);
+  outline: none;
+  font-family: inherit;
+}
+.s-select-search-input:focus {
+  border-color: var(--t-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--t-primary) 15%, transparent);
+}
+.s-select-search-clear {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--t-text-muted, #888);
+  font-size: 16px;
+  line-height: 1;
+  padding: 2px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s;
+}
+.s-select-search-clear:hover {
+  color: var(--t-text);
+}
+.s-select-no-options {
+  padding: 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--t-text-muted);
+}
+
+/* Option Items */
 .s-select-option {
   display: flex;
   align-items: center;
@@ -78,6 +193,7 @@
   cursor: pointer;
   transition: background 0.15s;
   color: var(--t-text);
+  user-select: none;
 }
 .s-select-option:hover {
   background: color-mix(in srgb, var(--t-primary) 8%, var(--t-surface));
@@ -87,6 +203,25 @@
   color: var(--t-primary);
   font-weight: 500;
 }
+.s-select-option-label {
+  flex: 1;
+}
+.s-select-check-icon {
+  margin-left: auto;
+  color: var(--t-primary);
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+.s-select-checkbox {
+  accent-color: var(--t-primary);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+}
+
+/* Floating label (Material / Material 3 only) */
 .s-select-floating-label {
   position: absolute;
   pointer-events: none;
@@ -96,15 +231,14 @@
   color: color-mix(in srgb, var(--t-text) 50%, transparent);
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   transform-origin: left center;
-  z-index: 2; /* paint above the positioned .s-select-control */
+  z-index: 2;
 }
 .s-select-wrapper.floated .s-select-floating-label {
   transform: translateY(-10px) scale(0.75);
   color: var(--t-primary);
 }
 
-/* ===== STATIC LABEL ABOVE (fluent, carbon, bootstrap, brutalist, pixel, neon,
-   metro, cartoon, illustration, liquid-glass) ===== */
+/* Static label above */
 .s-select-label-above {
   display: block;
   font-size: 13px;
@@ -189,7 +323,7 @@
 
 /* ===== STYLE OVERRIDES ===== */
 
-/* Fluent 2 — label above, 4px radius, 32px control */
+/* Fluent 2 */
 .s-select-fluent .s-select-control {
   min-height: 32px;
   padding: 6px 36px 6px 10px;
@@ -217,6 +351,10 @@
 .s-select-fluent.focused .s-select-label-above {
   color: var(--t-primary);
 }
+.s-select-fluent .s-select-chip {
+  border-radius: 4px;
+  font-size: 12px;
+}
 
 /* Brutalist */
 .s-select-brutalist .s-select-control {
@@ -228,6 +366,20 @@
   background: var(--t-surface);
 }
 .s-select-brutalist.focused .s-select-control { border-color: var(--t-primary); box-shadow: 5px 5px 0 var(--t-primary); }
+.s-select-dropdown.s-select-brutalist {
+  border: var(--t-border-width) solid var(--t-text);
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--t-text);
+}
+.s-select-brutalist .s-select-chip, .s-mselect-brutalist .mselect-chip {
+  background: var(--t-primary);
+  color: #fff;
+  border: 1.5px solid var(--t-text);
+  border-radius: 0;
+  box-shadow: 2px 2px 0 var(--t-text);
+  font-family: 'Courier New', monospace;
+  font-weight: bold;
+}
 
 /* Pixel */
 .s-select-pixel .s-select-control {
@@ -238,6 +390,17 @@
   border-radius: 0;
   box-shadow: inset -3px -3px 0 rgba(0,0,0,0.25), inset 3px 3px 0 rgba(255,255,255,0.1);
 }
+.s-select-dropdown.s-select-pixel {
+  border: var(--t-border-width) solid var(--t-primary);
+  border-radius: 0;
+}
+.s-select-pixel .s-select-chip, .s-mselect-pixel .mselect-chip {
+  background: color-mix(in srgb, var(--t-primary) 20%, var(--t-surface));
+  color: var(--t-primary);
+  border: 2px solid var(--t-primary);
+  border-radius: 0;
+  font-family: 'Courier New', monospace;
+}
 
 /* Neon */
 .s-select-neon .s-select-control {
@@ -245,6 +408,16 @@
   color: var(--t-text);
   border-color: var(--t-primary);
   box-shadow: 0 0 5px var(--t-primary);
+}
+.s-select-dropdown.s-select-neon {
+  border-color: var(--t-primary);
+  box-shadow: 0 0 8px var(--t-primary);
+}
+.s-select-neon .s-select-chip, .s-mselect-neon .mselect-chip {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--t-primary);
+  color: var(--t-primary);
+  box-shadow: 0 0 4px var(--t-primary);
 }
 
 /* Metro */
@@ -256,6 +429,16 @@
   box-shadow: none;
 }
 .s-select-metro.focused .s-select-control { box-shadow: none; }
+.s-select-dropdown.s-select-metro {
+  border-radius: 0;
+  border: var(--t-border-width) solid var(--t-primary);
+}
+.s-select-metro .s-select-chip, .s-mselect-metro .mselect-chip {
+  border-radius: 0;
+  background: var(--t-primary);
+  color: #ffffff;
+  border: none;
+}
 
 /* Bootstrap */
 .s-select-bootstrap .s-select-control {
@@ -268,6 +451,7 @@
   box-shadow: 0 0 0 3px var(--t-shadow);
   border-color: var(--t-primary);
 }
+.s-select-dropdown.s-select-bootstrap { border-radius: 6px; }
 
 /* Cartoon */
 .s-select-cartoon .s-select-control {
@@ -280,6 +464,17 @@
 .s-select-cartoon.focused .s-select-control {
   border-color: var(--t-primary);
   box-shadow: 5px 5px 0 var(--t-secondary);
+}
+.s-select-dropdown.s-select-cartoon {
+  border-radius: 16px;
+  border: var(--t-border-width) solid var(--t-text);
+  box-shadow: 4px 4px 0 var(--t-primary);
+}
+.s-select-cartoon .s-select-chip, .s-mselect-cartoon .mselect-chip {
+  border-radius: 999px;
+  border: 2px solid var(--t-text);
+  box-shadow: 2px 2px 0 var(--t-primary);
+  font-weight: 700;
 }
 
 /* Illustration */
@@ -294,8 +489,19 @@
   border-color: var(--t-primary);
   box-shadow: 3px 3px 0 var(--t-primary);
 }
+.s-select-dropdown.s-select-illustration {
+  border-radius: 8px;
+  border: var(--t-border-width) solid var(--t-text);
+  box-shadow: 3px 3px 0 var(--t-border);
+}
+.s-select-illustration .s-select-chip, .s-mselect-illustration .mselect-chip {
+  border-radius: 6px;
+  border: 1.5px solid var(--t-text);
+  box-shadow: 2px 2px 0 var(--t-border);
+  font-style: italic;
+}
 
-/* Carbon — label above, 0 radius, 40px control */
+/* Carbon */
 .s-select-carbon .s-select-control {
   min-height: 40px;
   padding: 8px 36px 8px 12px;
@@ -321,8 +527,13 @@
 .s-select-carbon.focused .s-select-label-above {
   color: var(--t-primary);
 }
+.s-select-dropdown.s-select-carbon { border-radius: 0; }
+.s-select-carbon .s-select-chip, .s-mselect-carbon .mselect-chip {
+  border-radius: 0;
+  font-family: 'IBM Plex Sans', sans-serif;
+}
 
-/* Liquid Glass — label above the glass; glass lives on the control */
+/* Liquid Glass */
 .s-select-liquid-glass .s-select-control {
   background: rgba(255,255,255,0.1);
   border: 1px solid rgba(255,255,255,0.2);
@@ -334,11 +545,21 @@
 }
 .s-select-dropdown.s-select-liquid-glass {
   border-radius: 16px;
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  background: rgba(255,255,255,0.1);
-  border: 1px solid rgba(255,255,255,0.2);
+  backdrop-filter: blur(24px) saturate(1.6);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.2);
   box-shadow: var(--t-shadow-md);
+  color: #ffffff;
+}
+.s-select-dropdown.s-select-liquid-glass .s-select-search-box {
+  background: rgba(0, 0, 0, 0.4);
+  border-bottom-color: rgba(255, 255, 255, 0.2);
+}
+.s-select-dropdown.s-select-liquid-glass .s-select-search-input {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #ffffff;
 }
 .s-select-dropdown.s-select-liquid-glass .s-select-option {
   color: #ffffff;
@@ -353,4 +574,11 @@
 .s-select-liquid-glass.focused .s-select-control {
   border-color: var(--t-primary);
   box-shadow: var(--t-shadow-lg), inset 0 1px 0 rgba(255,255,255,0.4), 0 0 20px var(--t-shadow);
+}
+.s-select-liquid-glass .s-select-chip, .s-mselect-liquid-glass .mselect-chip {
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: #ffffff;
 }

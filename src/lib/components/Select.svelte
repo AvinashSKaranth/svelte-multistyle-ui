@@ -8,10 +8,15 @@
     style: styleProp,
     theme: themeProp,
     value = $bindable(""),
+    selected = $bindable([]),
     options = [],
     placeholder = "Select...",
     label = "",
     disabled = false,
+    multiple = false,
+    search = false,
+    searchable = false,
+    searchPlaceholder = "Search...",
     class: className = "",
     ...rest
   } = $props();
@@ -19,13 +24,52 @@
   const style = $derived(styleProp ?? defaults.style);
   const theme = $derived(themeProp ?? defaults.theme);
 
+  const isMultiple = $derived(multiple === true || multiple === "true" || multiple === "");
+  const isSearchable = $derived(
+    search === true || search === "true" || search === "" ||
+    searchable === true || searchable === "true" || searchable === ""
+  );
+
   let open = $state(false);
   let focused = $state(false);
+  let searchQuery = $state("");
   let wrapperEl;
   let dropdownEl = $state();
-  let hasValue = $derived(
-    value !== "" && value !== null && value !== undefined,
+  let searchInputEl = $state();
+
+  // Normalize options to support both string[] and { value, label }[]
+  const normalizedOptions = $derived(
+    options.map((opt) =>
+      typeof opt === "object" && opt !== null
+        ? { value: opt.value ?? opt.label, label: String(opt.label ?? opt.value) }
+        : { value: opt, label: String(opt) }
+    )
   );
+
+  // Filtered options based on text search
+  const filteredOptions = $derived(
+    isSearchable && searchQuery.trim() !== ""
+      ? normalizedOptions.filter((opt) =>
+          opt.label.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          String(opt.value).toLowerCase().includes(searchQuery.toLowerCase())
+        )
+      : normalizedOptions
+  );
+
+  // Active selections list for multi-select
+  let selectedList = $derived.by(() => {
+    if (Array.isArray(value)) return value;
+    if (Array.isArray(selected)) return selected;
+    return [];
+  });
+
+  let hasValue = $derived.by(() => {
+    if (isMultiple) {
+      return selectedList.length > 0;
+    }
+    return value !== "" && value !== null && value !== undefined;
+  });
+
   let floated = $derived(focused || hasValue);
 
   const styleClass = $derived(`s-select-${style}`);
@@ -41,33 +85,65 @@
     !floatingLabelStyles.includes(style) && (label || placeholder),
   );
   const displayLabel = $derived(label || placeholder);
-  // Show the in-field placeholder hint only when it isn't lifted to the
-  // above-label (label set) and there's no floating label acting as placeholder.
   const showInFieldPlaceholder = $derived(
     !(useFloatingLabel || (useAboveLabel && !label)),
   );
 
   function getLabel(val) {
-    const opt = options.find((o) => o.value === val);
-    return opt ? opt.label : val;
+    const opt = normalizedOptions.find((o) => o.value === val);
+    return opt ? opt.label : String(val ?? "");
   }
 
-  function selectOption(val) {
+  function selectSingle(val) {
     if (disabled) return;
     value = val;
+    if (Array.isArray(selected)) {
+      selected = [val];
+    }
     open = false;
     focused = false;
+    searchQuery = "";
   }
 
-  function handleBlur() {
-    setTimeout(() => {
+  function toggleMulti(val) {
+    if (disabled) return;
+    const list = selectedList;
+    let next;
+    if (list.includes(val)) {
+      next = list.filter((v) => v !== val);
+    } else {
+      next = [...list, val];
+    }
+    if (Array.isArray(value) || (!Array.isArray(selected) && isMultiple)) {
+      value = next;
+    }
+    selected = next;
+  }
+
+  function removeChip(val) {
+    if (disabled) return;
+    const next = selectedList.filter((v) => v !== val);
+    if (Array.isArray(value) || (!Array.isArray(selected) && isMultiple)) {
+      value = next;
+    }
+    selected = next;
+  }
+
+  function handleBlur(e) {
+    const related = e.relatedTarget;
+    if (related === null) return;
+    if (
+      wrapperEl && !wrapperEl.contains(related) &&
+      !(dropdownEl && dropdownEl.contains(related))
+    ) {
       open = false;
       focused = false;
-    }, 150);
+    }
   }
 
   function handleKeydown(e) {
     if (disabled) return;
+    if (e.target !== e.currentTarget && e.target.tagName === "BUTTON") return;
     if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       open = !open;
@@ -81,7 +157,7 @@
   function positionDropdown() {
     if (!wrapperEl || !dropdownEl) return;
     const rect = wrapperEl.getBoundingClientRect();
-    const ddHeight = dropdownEl.offsetHeight || 200;
+    const ddHeight = dropdownEl.offsetHeight || 220;
     let top = rect.bottom + 4;
     // Flip above the field if it would overflow the bottom of the viewport.
     if (top + ddHeight > window.innerHeight - 8 && rect.top - ddHeight - 4 > 8) {
@@ -120,6 +196,17 @@
       };
     }
   });
+
+  $effect(() => {
+    if (open && isSearchable && searchInputEl) {
+      queueMicrotask(() => {
+        searchInputEl?.focus();
+      });
+    }
+    if (!open) {
+      searchQuery = "";
+    }
+  });
 </script>
 
 <div
@@ -130,6 +217,7 @@
   class:has-value={hasValue}
   class:floated
   class:open
+  class:multiple={isMultiple}
   class:above-label={useAboveLabel}
   tabindex="-1"
   role="listbox"
@@ -142,10 +230,9 @@
     <label class="s-select-label-above">{displayLabel}</label>
   {/if}
   {#if useFloatingLabel}
-    <label class="s-select-floating-label"
-      >{displayLabel}</label
-    >
+    <label class="s-select-floating-label">{displayLabel}</label>
   {/if}
+
   <div
     class="s-select-control"
     role="button"
@@ -156,11 +243,36 @@
     onclick={() => { if (!disabled) open = !open; }}
     onkeydown={handleKeydown}
   >
-    {#if hasValue}
-      <span class="s-select-value">{getLabel(value)}</span>
-    {:else if showInFieldPlaceholder}
-      <span class="s-select-placeholder">{placeholder}</span>
+    {#if isMultiple}
+      {#if hasValue}
+        <div class="s-select-chips">
+          {#each selectedList as val}
+            <span class="s-select-chip">
+              <span class="s-select-chip-label">{getLabel(val)}</span>
+              {#if !disabled}
+                <button
+                  type="button"
+                  class="s-select-chip-remove"
+                  onclick={(e) => {
+                    e.stopPropagation();
+                    removeChip(val);
+                  }}
+                  aria-label="Remove {getLabel(val)}">&times;</button>
+              {/if}
+            </span>
+          {/each}
+        </div>
+      {:else if showInFieldPlaceholder}
+        <span class="s-select-placeholder">{placeholder}</span>
+      {/if}
+    {:else}
+      {#if hasValue}
+        <span class="s-select-value">{getLabel(value)}</span>
+      {:else if showInFieldPlaceholder}
+        <span class="s-select-placeholder">{placeholder}</span>
+      {/if}
     {/if}
+
     <span class="s-select-arrow">
       <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
         <path
@@ -173,21 +285,100 @@
       </svg>
     </span>
   </div>
+
   {#if open}
     <div
       class="s-select-dropdown {styleClass} {themeClass}"
       bind:this={dropdownEl}
       use:portal
     >
-      {#each options as opt}
-        <div
-          class="s-select-option"
-          class:selected={value === opt.value}
-          onclick={() => selectOption(opt.value)}
-        >
-          {opt.label}
+      {#if isSearchable}
+        <div class="s-select-search-box">
+          <span class="s-select-search-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          </span>
+          <input
+            bind:this={searchInputEl}
+            type="text"
+            class="s-select-search-input"
+            placeholder={searchPlaceholder}
+            bind:value={searchQuery}
+            onclick={(e) => e.stopPropagation()}
+            onkeydown={(e) => {
+              e.stopPropagation();
+              if (e.key === "Escape") {
+                open = false;
+                focused = false;
+              } else if (e.key === "Enter" && filteredOptions.length > 0) {
+                e.preventDefault();
+                if (isMultiple) {
+                  toggleMulti(filteredOptions[0].value);
+                } else {
+                  selectSingle(filteredOptions[0].value);
+                }
+              }
+            }}
+          />
+          {#if searchQuery}
+            <button
+              type="button"
+              class="s-select-search-clear"
+              onclick={(e) => {
+                e.stopPropagation();
+                searchQuery = "";
+                searchInputEl?.focus();
+              }}
+              aria-label="Clear search">&times;</button>
+          {/if}
         </div>
-      {/each}
+      {/if}
+
+      {#if filteredOptions.length > 0}
+        {#each filteredOptions as opt}
+          {#if isMultiple}
+            {@const isChecked = selectedList.includes(opt.value)}
+            <div
+              class="s-select-option s-select-option-multi"
+              class:selected={isChecked}
+              role="option"
+              aria-selected={isChecked}
+              onclick={() => toggleMulti(opt.value)}
+            >
+              <input
+                type="checkbox"
+                class="s-select-checkbox"
+                checked={isChecked}
+                tabindex="-1"
+                onclick={(e) => e.stopPropagation()}
+                onchange={() => toggleMulti(opt.value)}
+              />
+              <span class="s-select-option-label">{opt.label}</span>
+            </div>
+          {:else}
+            <div
+              class="s-select-option"
+              class:selected={value === opt.value}
+              role="option"
+              aria-selected={value === opt.value}
+              onclick={() => selectSingle(opt.value)}
+            >
+              <span class="s-select-option-label">{opt.label}</span>
+              {#if value === opt.value}
+                <span class="s-select-check-icon">
+                  <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor">
+                    <path d="M13.854 3.646a.5.5 0 0 1 0 .708l-7 7a.5.5 0 0 1-.708 0l-3.5-3.5a.5.5 0 1 1 .708-.708L6.5 10.293l6.646-6.647a.5.5 0 0 1 .708 0z"/>
+                  </svg>
+                </span>
+              {/if}
+            </div>
+          {/if}
+        {/each}
+      {:else}
+        <div class="s-select-no-options">No options found</div>
+      {/if}
     </div>
   {/if}
 </div>
