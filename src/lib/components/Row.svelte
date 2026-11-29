@@ -2,6 +2,9 @@
   import "./row-styles.css";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     gap = "8px",
     align = "stretch",

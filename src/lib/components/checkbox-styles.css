@@ -115,3 +115,8 @@
   border: 1px solid rgba(255,255,255,0.2);
   box-shadow: var(--t-shadow-sm), inset 0 1px 0 rgba(255,255,255,0.3);
 }
+.s-checkbox-input:focus-visible + .s-checkbox-box,
+.s-checkbox-input:focus-visible {
+  outline: 2px solid var(--t-primary);
+  outline-offset: 2px;
+}

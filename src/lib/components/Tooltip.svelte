@@ -3,6 +3,9 @@
   import { defaults } from "../config.js";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,

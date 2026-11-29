@@ -4,6 +4,9 @@
   import { fly } from "svelte/transition";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,

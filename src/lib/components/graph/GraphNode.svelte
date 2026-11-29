@@ -1,6 +1,9 @@
 <script>
   import { headerHeight, nodeHeight, nodeWidth, portHeight } from "../../graph/geometry.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let { node, ports, definition, selected, pending, onmove, onselect, onopen, onport, onportkey, onnudge } = $props();
   const type = $derived(definition?.tone ?? "graph");
   const summary = $derived(node.type === "subgraph"

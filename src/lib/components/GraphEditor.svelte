@@ -489,6 +489,7 @@
       event.preventDefault();
       stepHistory(event.shiftKey);
     } else if (event.key === "Delete" || event.key === "Backspace") {
+      if (event.target.closest("button, a, [role='button'], [role='menuitem']")) return;
       event.preventDefault();
       removeSelected();
     }

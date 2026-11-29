@@ -4,12 +4,18 @@
   import Input from "./Input.svelte";
   import Textarea from "./Textarea.svelte";
   import Select from "./Select.svelte";
+  import Drawer from "./Drawer.svelte";
+  import Modal from "./Modal.svelte";
   import { defaults } from "../config.js";
   import { cn } from "../utils/cn.js";
   import { filterItems } from "../utils/filter.js";
   import { normalizeDiscovery } from "../utils/dbmr.js";
   import { portal } from "../actions/portal.js";
+  import { dialog } from "../actions/dialog.js";
   import { fade, scale } from "svelte/transition";
+
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
 
   let {
     style: styleProp,
@@ -19,6 +25,7 @@
     data = $bindable(null),
     items = $bindable(null),
     columns = [],
+    idField = "id",
     primaryKey = "", // Key of the column that triggers View/Edit when clicked
     titleAction = "edit", // "edit" | "view"
     filterFields = [],
@@ -128,11 +135,13 @@
     columns && columns.length > 0
       ? columns
       : rawDataset && rawDataset.length > 0
-        ? Object.keys(rawDataset[0]).map((k, i) => ({
-            key: k,
-            label: k.charAt(0).toUpperCase() + k.slice(1).replace(/([A-Z])/g, " $1"),
-            primary: i === 0
-          }))
+        ? Object.keys(rawDataset[0])
+            .filter((k) => !k.startsWith("__"))
+            .map((k, i) => ({
+              key: k,
+              label: k.charAt(0).toUpperCase() + k.slice(1).replace(/([A-Z])/g, " $1"),
+              primary: i === 0
+            }))
         : discoveredFields.length > 0
           ? discoveredFields.map((f, i) => ({
               key: f.key,
@@ -232,22 +241,28 @@
       if (valA === valB) return 0;
       if (valA === null || valA === undefined) return 1;
       if (valB === null || valB === undefined) return -1;
-      const cmp = String(valA).localeCompare(String(valB), undefined, { numeric: true });
+      let cmp;
+      if (typeof valA === "number" && typeof valB === "number") {
+        cmp = valA - valB;
+      } else {
+        cmp = String(valA).localeCompare(String(valB), undefined, { numeric: true });
+      }
       return sortDirection === "asc" ? cmp : -cmp;
     });
     return sorted;
   });
 
   // Total pages & Paginated items
+  const hasKnownTotal = $derived(!serverSide || (totalCount !== null && totalCount !== undefined));
   const totalItems = $derived(
     serverSide && totalCount !== null && totalCount !== undefined
       ? totalCount
       : filteredDataset.length
   );
-  const totalPages = $derived(Math.max(1, Math.ceil(totalItems / perPage)));
+  const totalPages = $derived(Math.max(1, Math.ceil(totalItems / Math.max(1, perPage))));
 
   $effect(() => {
-    if (currentPage > totalPages && totalPages > 0) {
+    if (hasKnownTotal && currentPage > totalPages && totalPages > 0) {
       currentPage = totalPages;
     }
   });
@@ -259,26 +274,46 @@
   });
 
   const currentPaginatedList = $derived(paginatedDataset());
+
+  function getRowKey(item) {
+    if (item && typeof item === "object" && item[idField] !== undefined && item[idField] !== null) {
+      return item[idField];
+    }
+    return item;
+  }
+
+  function isRowSelected(item) {
+    const key = getRowKey(item);
+    return selected.some((s) => getRowKey(s) === key);
+  }
+
   const isAllSelected = $derived(
     currentPaginatedList.length > 0 &&
-      currentPaginatedList.every((item) => selected.includes(item))
+      currentPaginatedList.every((item) => isRowSelected(item))
   );
 
   function toggleSelectAll() {
     if (isAllSelected) {
-      selected = selected.filter((item) => !currentPaginatedList.includes(item));
+      const pageKeys = new Set(currentPaginatedList.map(getRowKey));
+      selected = selected.filter((item) => !pageKeys.has(getRowKey(item)));
     } else {
+      const existingKeys = new Set(selected.map(getRowKey));
       const newSelected = [...selected];
       for (const item of currentPaginatedList) {
-        if (!newSelected.includes(item)) newSelected.push(item);
+        const k = getRowKey(item);
+        if (!existingKeys.has(k)) {
+          existingKeys.add(k);
+          newSelected.push(item);
+        }
       }
       selected = newSelected;
     }
   }
 
   function toggleSelectItem(item) {
-    if (selected.includes(item)) {
-      selected = selected.filter((i) => i !== item);
+    const key = getRowKey(item);
+    if (isRowSelected(item)) {
+      selected = selected.filter((i) => getRowKey(i) !== key);
     } else {
       selected = [...selected, item];
     }
@@ -544,21 +579,24 @@
           await Promise.all(selected.map((item) => ondelete(item)));
         }
         if (res === false) return;
+        const deletedKeys = new Set(selected.map(getRowKey));
         if (data && Array.isArray(data)) {
-          data = data.filter((d) => !selected.includes(d));
+          data = data.filter((d) => !deletedKeys.has(getRowKey(d)));
         } else if (items && Array.isArray(items)) {
-          items = items.filter((d) => !selected.includes(d));
+          items = items.filter((d) => !deletedKeys.has(getRowKey(d)));
         }
         selected = [];
       } else if (itemToDelete) {
         const res = await ondelete?.(itemToDelete);
         if (res === false) return;
+        const delKey = getRowKey(itemToDelete);
+        selected = selected.filter((s) => getRowKey(s) !== delKey);
         if (data && Array.isArray(data)) {
-          data = data.filter((d) => d !== itemToDelete);
+          data = data.filter((d) => getRowKey(d) !== delKey);
         } else if (items && Array.isArray(items)) {
-          items = items.filter((d) => d !== itemToDelete);
+          items = items.filter((d) => getRowKey(d) !== delKey);
         }
-        if (activeItem === itemToDelete) {
+        if (activeItem && getRowKey(activeItem) === delKey) {
           activeItem = null;
           mode = "list";
         }
@@ -585,6 +623,11 @@
       conjunction,
       activeView
     });
+  }
+
+  function handleFilterChange() {
+    currentPage = 1;
+    notifyParamsChange();
   }
 
   function renderCellValue(item, col) {
@@ -1089,7 +1132,7 @@
           {onsearch}
           {onfiltersearch}
           actions={filterActions}
-          onfilter={notifyParamsChange}
+          onfilter={handleFilterChange}
         />
       </div>
     {/if}
@@ -1150,7 +1193,10 @@
                 <th
                   class:sortable={col.sortable !== false}
                   style={col.width ? `width: ${col.width};` : ""}
+                  tabindex={col.sortable !== false ? 0 : undefined}
+                  aria-sort={col.sortable !== false ? (sortKey === col.key ? (sortDirection === "asc" ? "ascending" : "descending") : "none") : undefined}
                   onclick={() => handleSort(col)}
+                  onkeydown={(e) => { if (col.sortable !== false && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); handleSort(col); } }}
                 >
                   <span>{col.label || col.key}</span>
                   {#if col.sortable !== false && sortKey === col.key}
@@ -1194,8 +1240,8 @@
                 </td>
               </tr>
             {:else}
-              {#each currentPaginatedList as row, idx (row.id ?? idx)}
-                {@const isSelected = selected.includes(row)}
+              {#each currentPaginatedList as row, idx (getRowKey(row) ?? idx)}
+                {@const isSelected = isRowSelected(row)}
                 <tr class:selected={isSelected}>
                   {#if selectable}
                     <td class="s-crud-cell-check">
@@ -1292,11 +1338,15 @@
       </div>
 
       <!-- PAGINATION BAR -->
-      {#if pagination && totalItems > 0}
+      {#if pagination && (totalItems > 0 || currentPage > 1)}
         <div class="s-crud-pagination-bar">
           <div class="s-crud-pagination-left">
             <span>
-              Showing {(currentPage - 1) * perPage + 1} to {Math.min(currentPage * perPage, totalItems)} of {totalItems} items
+              {#if hasKnownTotal}
+                Showing {(currentPage - 1) * perPage + 1} to {Math.min(currentPage * perPage, totalItems)} of {totalItems} items
+              {:else}
+                Page {currentPage} ({currentPaginatedList.length} items)
+              {/if}
             </span>
             <label style="display: flex; align-items: center; gap: 6px;">
               <span>Rows:</span>
@@ -1321,23 +1371,27 @@
               aria-label="Previous page"
             >&laquo;</button>
 
-            {#each Array.from({ length: totalPages }, (_, i) => i + 1) as p}
-              {#if p === 1 || p === totalPages || (p >= currentPage - 1 && p <= currentPage + 1)}
-                <button
-                  type="button"
-                  class="s-crud-page-btn"
-                  class:active={p === currentPage}
-                  onclick={() => { currentPage = p; notifyParamsChange(); }}
-                >{p}</button>
-              {:else if p === currentPage - 2 || p === currentPage + 2}
-                <span style="padding: 0 4px; opacity: 0.5;">...</span>
-              {/if}
-            {/each}
+            {#if hasKnownTotal}
+              {#each Array.from({ length: totalPages }, (_, i) => i + 1) as p}
+                {#if p === 1 || p === totalPages || (p >= currentPage - 1 && p <= currentPage + 1)}
+                  <button
+                    type="button"
+                    class="s-crud-page-btn"
+                    class:active={p === currentPage}
+                    onclick={() => { currentPage = p; notifyParamsChange(); }}
+                  >{p}</button>
+                {:else if p === currentPage - 2 || p === currentPage + 2}
+                  <span style="padding: 0 4px; opacity: 0.5;">...</span>
+                {/if}
+              {/each}
+            {:else}
+              <button type="button" class="s-crud-page-btn active">{currentPage}</button>
+            {/if}
 
             <button
               type="button"
               class="s-crud-page-btn"
-              disabled={currentPage >= totalPages}
+              disabled={hasKnownTotal ? currentPage >= totalPages : currentPaginatedList.length < perPage}
               onclick={() => { currentPage++; notifyParamsChange(); }}
               aria-label="Next page"
             >&raquo;</button>
@@ -1347,10 +1401,108 @@
     </div>
   {/if}
 
+  <!-- DETAIL VIEW: DRAWER / MODAL MODES -->
+  {#snippet overlayDetailBody()}
+    {#if mode === "edit"}
+      {#if editPageSnippet}
+        {@render editPageSnippet({ item: draftItem, isDirty: isDirty(), back: handleCancelDraft, save: handleSaveDraft, cancel: handleCancelDraft })}
+      {:else}
+        {#if actionError}
+          <div class="s-crud-action-error" role="alert" style="color: var(--t-error, #dc2626); background: color-mix(in srgb, var(--t-error, #dc2626) 10%, transparent); padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 13px;">
+            {actionError}
+          </div>
+        {/if}
+        <div class="s-crud-form-grid">
+          {#each effectiveColumns as col}
+            <div class="s-crud-form-field">
+              {#if (col.type === "select" || col.type === "badge" || Array.isArray(col.options)) && col.options}
+                <Select
+                  {style}
+                  {theme}
+                  label={col.label || col.key}
+                  options={col.options}
+                  searchable={col.searchable ?? true}
+                  placeholder={`Select ${col.label || col.key}...`}
+                  bind:value={draftItem[col.key]}
+                />
+              {:else if col.type === "textarea" || col.type === "multiline"}
+                <Textarea
+                  {style}
+                  {theme}
+                  label={col.label || col.key}
+                  rows={col.rows || 3}
+                  placeholder={`Enter ${col.label || col.key}...`}
+                  bind:value={draftItem[col.key]}
+                />
+              {:else}
+                <Input
+                  {style}
+                  {theme}
+                  type={col.type === "number" ? "number" : col.type === "date" ? "date" : "text"}
+                  label={col.label || col.key}
+                  placeholder={`Enter ${col.label || col.key}...`}
+                  bind:value={draftItem[col.key]}
+                />
+              {/if}
+            </div>
+          {/each}
+        </div>
+        <div class="s-crud-form-actions" style="margin-top: 16px;">
+          <button type="button" class="s-crud-btn-cancel" onclick={handleCancelDraft}>Cancel</button>
+          <button type="button" class="s-crud-save-btn" disabled={!isDirty() || saving} onclick={handleSaveDraft}>
+            {saving ? "Saving..." : "Save Changes"}
+          </button>
+        </div>
+      {/if}
+    {:else if mode === "view"}
+      {#if viewPageSnippet}
+        {@render viewPageSnippet({ item: activeItem, back: () => (mode = "list"), edit: () => handleEdit(activeItem), remove: () => promptDelete(activeItem) })}
+      {:else}
+        <div class="s-crud-form-grid">
+          {#each effectiveColumns as col}
+            <div class="s-crud-form-field">
+              <span class="s-crud-form-label" style="opacity: 0.7;">{col.label || col.key}</span>
+              <span style="font-size: 15px; font-weight: 500;">{renderCellValue(activeItem, col)}</span>
+            </div>
+          {/each}
+        </div>
+        {#if allowEdit}
+          <div class="s-crud-form-actions" style="margin-top: 16px;">
+            <button type="button" class="s-crud-action-btn primary" onclick={() => handleEdit(activeItem)}>Edit</button>
+          </div>
+        {/if}
+      {/if}
+    {/if}
+  {/snippet}
+
+  {#if detailMode === "drawer" && (mode === "edit" || mode === "view")}
+    <Drawer
+      {style}
+      {theme}
+      open={true}
+      position="right"
+      title={mode === "edit" ? (isNewItem ? `New ${title.replace(/s$/, '')}` : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${title.replace(/s$/, '')}`)) : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${title.replace(/s$/, '')}`)}
+      onclose={handleCancelDraft}
+    >
+      {@render overlayDetailBody()}
+    </Drawer>
+  {:else if detailMode === "modal" && (mode === "edit" || mode === "view")}
+    <Modal
+      {style}
+      {theme}
+      open={true}
+      title={mode === "edit" ? (isNewItem ? `New ${title.replace(/s$/, '')}` : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${title.replace(/s$/, '')}`)) : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${title.replace(/s$/, '')}`)}
+      onclose={handleCancelDraft}
+    >
+      {@render overlayDetailBody()}
+    </Modal>
+  {/if}
+
   <!-- DELETE CONFIRMATION MODAL -->
   {#if deleteModalOpen}
     <div
       use:portal
+      use:dialog={{ onclose: () => { deleteModalOpen = false; itemToDelete = null; actionError = ""; } }}
       class={cn("s-crud-modal-overlay", styleClass, themeClass)}
       transition:fade={{ duration: 150 }}
       role="dialog"

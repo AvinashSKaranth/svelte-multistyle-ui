@@ -3,6 +3,9 @@
   import { defaults } from "../config.js";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
@@ -35,7 +38,7 @@
     {/if}
     <span class="s-chip-label">{@render children?.()}</span>
     {#if dismissible}
-      <button
+      <button type="button"
         class="s-chip-dismiss"
         onclick={() => { visible = false; ondismiss?.(); }}
         aria-label="Remove"

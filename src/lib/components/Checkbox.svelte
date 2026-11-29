@@ -3,6 +3,9 @@
   import { defaults } from "../config.js";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
@@ -19,7 +22,7 @@
 
   const styleClass = $derived(`s-checkbox-${style}`);
   const themeClass = $derived(`theme-${theme}`);
-  const uid = Math.random().toString(36).slice(2, 9);
+  const uid = $props.id();
   const internalId = `checkbox-${uid}`;
 </script>
 

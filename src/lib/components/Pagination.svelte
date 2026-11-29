@@ -3,6 +3,9 @@
   import { defaults } from "../config.js";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
@@ -18,7 +21,8 @@
 
   const styleClass = $derived(`s-pagination-${style}`);
   const themeClass = $derived(`theme-${theme}`);
-  const totalPages = $derived(Math.ceil(total / perPage));
+  const safePerPage = $derived(Math.max(1, Number(perPage) || 1));
+  const totalPages = $derived(Math.max(0, Math.ceil(total / safePerPage)));
 
   const pages = $derived(() => {
     const p = [];
@@ -33,6 +37,7 @@
   {...rest}
 >
   <button
+    type="button"
     class="s-pagination-btn"
     disabled={current <= 1}
     onclick={() => current--}
@@ -40,12 +45,14 @@
   >
   {#each pages() as page}
     <button
+      type="button"
       class="s-pagination-btn"
       class:active={page === current}
       onclick={() => (current = page)}>{page}</button
     >
   {/each}
   <button
+    type="button"
     class="s-pagination-btn"
     disabled={current >= totalPages}
     onclick={() => current++}

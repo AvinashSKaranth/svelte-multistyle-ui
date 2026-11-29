@@ -4,6 +4,9 @@
   import { fly } from "svelte/transition";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
@@ -35,14 +38,6 @@
     "bottom-center":{ x: 0, y: 20 }
   };
 
-  function renderIcon(icon, preset) {
-    if (icon) {
-      if (icon.length === 1) return icon;
-      return `<span class="${iconClass}">${icon}</span>`;
-    }
-    return icons[preset] ?? "\u2139";
-  }
-
   function removeToast(id) {
     toasts = toasts.filter(t => t.id !== id);
   }
@@ -51,6 +46,34 @@
     e.stopPropagation();
     removeToast(id);
   }
+
+  const activeTimers = new Map();
+  $effect(() => {
+    const currentIds = new Set(toasts.map(t => t.id));
+    for (const [id, timer] of activeTimers) {
+      if (!currentIds.has(id)) {
+        clearTimeout(timer);
+        activeTimers.delete(id);
+      }
+    }
+    for (const t of toasts) {
+      const ms = t.duration ?? duration;
+      if (ms > 0 && !activeTimers.has(t.id)) {
+        const timer = setTimeout(() => {
+          activeTimers.delete(t.id);
+          removeToast(t.id);
+        }, ms);
+        activeTimers.set(t.id, timer);
+      }
+    }
+  });
+
+  $effect(() => {
+    return () => {
+      for (const timer of activeTimers.values()) clearTimeout(timer);
+      activeTimers.clear();
+    };
+  });
 </script>
 
 <div
@@ -66,16 +89,26 @@
           duration: 300,
           opacity: 0
         }}
-        role="alert"
+        role={toast.preset === "error" ? "alert" : "status"}
       >
-        <span class="s-toast-icon">{@html renderIcon(toast.icon, toast.preset)}</span>
+        <span class="s-toast-icon">
+          {#if toast.icon}
+            {#if toast.icon.length === 1}
+              {toast.icon}
+            {:else}
+              <span class={iconClass}>{toast.icon}</span>
+            {/if}
+          {:else}
+            {icons[toast.preset] ?? "\u2139"}
+          {/if}
+        </span>
         <div class="s-toast-content">
           {#if toast.title}
             <div class="s-toast-title">{toast.title}</div>
           {/if}
           <div class="s-toast-message">{toast.message}</div>
         </div>
-        <button
+        <button type="button"
           class="s-toast-close"
           onclick={(e) => handleDismiss(toast.id, e)}
           aria-label="Dismiss"

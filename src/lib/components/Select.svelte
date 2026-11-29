@@ -4,6 +4,9 @@
   import { defaults } from "../config.js";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
@@ -33,6 +36,7 @@
   let open = $state(false);
   let focused = $state(false);
   let searchQuery = $state("");
+  let highlightedIndex = $state(-1);
   let wrapperEl;
   let dropdownEl = $state();
   let searchInputEl = $state();
@@ -144,13 +148,33 @@
   function handleKeydown(e) {
     if (disabled) return;
     if (e.target !== e.currentTarget && e.target.tagName === "BUTTON") return;
-    if (e.key === "Enter" || e.key === " ") {
+    if (e.key === "ArrowDown") {
       e.preventDefault();
-      open = !open;
-      focused = true;
+      if (!open) {
+        open = true;
+        focused = true;
+        highlightedIndex = 0;
+      } else if (filteredOptions.length > 0) {
+        highlightedIndex = (highlightedIndex + 1) % filteredOptions.length;
+      }
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      if (open && filteredOptions.length > 0) {
+        highlightedIndex = (highlightedIndex - 1 + filteredOptions.length) % filteredOptions.length;
+      }
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (open && highlightedIndex >= 0 && highlightedIndex < filteredOptions.length) {
+        selectOption(filteredOptions[highlightedIndex]);
+      } else {
+        open = !open;
+        focused = true;
+        if (open) highlightedIndex = 0;
+      }
     } else if (e.key === "Escape") {
       open = false;
       focused = false;
+      highlightedIndex = -1;
     }
   }
 

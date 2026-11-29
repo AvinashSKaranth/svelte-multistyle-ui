@@ -4,6 +4,9 @@
   import { slide } from "svelte/transition";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
@@ -39,7 +42,7 @@
 {#if visible}
   <div
     class={cn("s-alert", styleClass, themeClass, `s-alert-${preset}`, className)}
-    role="alert"
+    role={preset === "error" ? "alert" : "status"}
     transition:slide={{ duration: 200 }}
     {...rest}
   >
@@ -53,7 +56,7 @@
       <div class="s-alert-body">{@render children?.()}</div>
     </div>
     {#if dismissible}
-      <button
+      <button type="button"
         class="s-alert-dismiss"
         onclick={() => (visible = false)}
         aria-label="Dismiss">&times;</button

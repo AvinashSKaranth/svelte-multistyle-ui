@@ -3,13 +3,18 @@
   import { defaults } from "../config.js";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
+    files = $bindable([]),
     accept = "",
     multiple = false,
     disabled = false,
     label = "Drop files or click to upload",
+    onchange,
     class: className = "",
     ...rest
   } = $props();
@@ -20,17 +25,38 @@
   const styleClass = $derived(`s-fileupload-${style}`);
   const themeClass = $derived(`theme-${theme}`);
 
-  let files = $state([]);
   let dragging = $state(false);
 
+  function matchesAccept(file) {
+    if (!accept) return true;
+    const tokens = accept.split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+    if (tokens.length === 0) return true;
+    const name = (file.name || "").toLowerCase();
+    const mime = (file.type || "").toLowerCase();
+    return tokens.some((t) => {
+      if (t.startsWith(".")) return name.endsWith(t);
+      if (t.endsWith("/*")) return mime.startsWith(t.slice(0, -1));
+      return mime === t;
+    });
+  }
+
+  function applyFiles(rawList) {
+    if (disabled) return;
+    let next = Array.from(rawList || []).filter(matchesAccept);
+    if (!multiple && next.length > 1) next = [next[0]];
+    files = next;
+    onchange?.(files);
+  }
+
   function handleChange(e) {
-    files = Array.from(e.target.files);
+    applyFiles(e.target.files);
   }
 
   function handleDrop(e) {
     e.preventDefault();
     dragging = false;
-    files = Array.from(e.dataTransfer.files);
+    if (disabled) return;
+    applyFiles(e.dataTransfer?.files);
   }
 </script>
 
@@ -40,7 +66,7 @@
   class:disabled
   ondragover={(e) => {
     e.preventDefault();
-    dragging = true;
+    if (!disabled) dragging = true;
   }}
   ondragleave={() => (dragging = false)}
   ondrop={handleDrop}

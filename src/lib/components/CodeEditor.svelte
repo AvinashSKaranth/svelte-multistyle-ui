@@ -2,6 +2,7 @@
   import "./codeeditor-styles.css";
   import { defaults } from "../config.js";
   import { cn } from "../utils/cn.js";
+  import "./prism-manual.js";
   import Prism from "prismjs";
   // Core ships markup, css, clike, javascript. Register the rest of the curated set.
   import "prismjs/components/prism-typescript";
@@ -14,6 +15,9 @@
   if (!Prism.languages.svelte) {
     Prism.languages.svelte = Prism.languages.markup;
   }
+
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
 
   let {
     style: styleProp,

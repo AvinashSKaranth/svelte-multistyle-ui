@@ -5,12 +5,16 @@
   import { portal } from "../actions/portal.js";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
     open = $bindable(false),
     groups = [],
     placeholder = "Type a command...",
+    shortcut = true,
     class: className = "",
     ...rest
   } = $props();
@@ -30,7 +34,7 @@
     const items = [];
     for (const group of groups) {
       for (const item of group.items || []) {
-        items.push({ ...item, _group: group.label });
+        items.push({ ...item, _group: group.label || "" });
       }
     }
     return items;
@@ -138,7 +142,9 @@
 
   // Listen for global Cmd+K / Ctrl+K
   $effect(() => {
+    if (!shortcut) return;
     const handler = (e) => {
+      if (e.defaultPrevented) return;
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
         open = !open;
@@ -186,7 +192,7 @@
                 <div class="s-cmdk-group-label">{group.label}</div>
               {/if}
               {#each group.items as item}
-                <button
+                <button type="button"
                   class="s-cmdk-item"
                   class:active={getActiveIndex(group, item) === activeIndex}
                   onclick={() => handleItemClick(item)}

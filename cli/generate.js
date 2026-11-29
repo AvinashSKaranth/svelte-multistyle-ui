@@ -88,6 +88,9 @@ const BIND_TYPE = {
   CommandPalette: "bool",
   Popover: "bool",
   Rating: "number",
+  FilterBar: "array",
+  CrudView: "array",
+  GraphEditor: "object",
 };
 
 const CONFIG_KEYS = new Set(["style", "theme", "mode"]);
@@ -457,6 +460,8 @@ function defaultValue(type) {
       return false;
     case "array":
       return [];
+    case "object":
+      return {};
     default:
       return "";
   }

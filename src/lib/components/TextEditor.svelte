@@ -4,7 +4,13 @@
   import { cn } from "../utils/cn.js";
   import { onMount, onDestroy } from "svelte";
   import { TextEditorCore } from "./text-editor-core/index.js";
-  import { Modal, Button, Input, Textarea } from "../index.js";
+  import Modal from "./Modal.svelte";
+  import Button from "./Button.svelte";
+  import Input from "./Input.svelte";
+  import Textarea from "./Textarea.svelte";
+
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
 
   let {
     style: styleProp,
