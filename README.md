@@ -91,6 +91,7 @@ The library exports the following components from `svelte-multistyle-ui`:
 - Feedback: `Alert`, `Toast`
 - Charts: `BarChart`, `LineChart`, `PieChart`, `DoughnutChart`, `RadarChart`, `PolarAreaChart`, `ScatterChart`, `BubbleChart`, `StackedBarChart`, `StackedLineChart`, `ComboChart`, `MermaidChart`
 - Graphs: `GraphEditor` for flowcharts and executable blueprints
+- Aggregate / CRUD: [`FilterBar`](skill/references/FilterBar.md), [`CrudView`](skill/references/CrudView.md) (with `createDbmrClient`, `normalizeDiscovery`, `mapOptionsToCrudProps`, `serializeDbmrQuery`, `buildDbmrFilterAst`, `serializeDbmrQueryBody`)
 
 You can also import individual files from `svelte-multistyle-ui/components/<Component>.svelte`, and chart components from `svelte-multistyle-ui/charts/<Chart>.svelte`.
 
@@ -117,6 +118,36 @@ You can also import individual files from `svelte-multistyle-ui/components/<Comp
 ```
 
 When the field loses focus, a changed value updates `bind:value` and calls `onUpdate(value, previousValue)`. Enter leaves a single-line edit. In a multiline edit, Enter inserts a newline and Ctrl/⌘+Enter leaves the field. Escape discards the draft. Use `aria-label` to name the field for assistive technology.
+
+### CrudView & FilterBar (`dbmr` or custom backends)
+
+`CrudView` and `FilterBar` work with client-side arrays or `serverSide` APIs (including [`dbmr`](https://crates.io/crates/dbmr) v0.0.3 and custom backends). Pass `discovery` directly (either a `dbmr` `DISCOVER` payload `{ columns: [...] }` or a custom field array) and `totalCount` for server-side pagination:
+
+```svelte
+<script>
+  import { CrudView, createDbmrClient } from "svelte-multistyle-ui";
+
+  const client = createDbmrClient("/api/posts");
+  let data = $state([]);
+  let totalCount = $state(0);
+  let discovery = $state(null);
+
+  async function load(params = {}) {
+    const res = await client.list(params);
+    data = res.data;
+    totalCount = res.count;
+  }
+</script>
+
+<CrudView
+  title="Posts"
+  bind:data
+  {totalCount}
+  {discovery}
+  {...client.crudHandlers()}
+  onchange={load}
+/>
+```
 
 Display and edit mode occupy the same height for the same text. Multiline fields use `rows` as a minimum and grow to fit their content without an internal scrollbar. The active field uses the selected style’s borders. [InlineEdit API](skill/references/InlineEdit.md)
 
