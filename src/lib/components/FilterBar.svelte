@@ -9,6 +9,9 @@
   } from "../utils/filter.js";
   import { normalizeDiscovery } from "../utils/dbmr.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
@@ -369,6 +372,10 @@
     if (rule.value === null || rule.value === undefined || rule.value === "") {
       return "(empty)";
     }
+    if (Array.isArray(rule.value)) {
+      if (rule.value.length === 0) return "(empty)";
+      return rule.value.join(", ");
+    }
     if (type === "select" && f?.options) {
       const match = f.options.find((o) =>
         typeof o === "object" ? o.value === rule.value : o === rule.value
@@ -553,7 +560,7 @@
   <!-- ACTIVE FILTER CHIPS -->
   {#if filters.length > 0}
     <div class="s-filter-chips">
-      {#each filters as rule (rule.id)}
+      {#each filters as rule, idx (rule.id ?? idx)}
         {@const field = fieldMap.get(rule.field)}
         {@const type = field?.type || "text"}
         {@const isUnary = isUnaryOperator(rule.operator, type)}
@@ -621,6 +628,14 @@
                 <select
                   class="s-filter-editor-select"
                   bind:value={rule.operator}
+                  onchange={() => {
+                    const isMultiOp = ["in", "not_in", "any", "all"].includes(rule.operator);
+                    if (isMultiOp && !Array.isArray(rule.value)) {
+                      rule.value = rule.value ? [rule.value] : [];
+                    } else if (!isMultiOp && Array.isArray(rule.value)) {
+                      rule.value = rule.value[0] ?? "";
+                    }
+                  }}
                 >
                   {#each getOperatorsForType(type) as op}
                     <option value={op.key}>{op.label}</option>
@@ -633,7 +648,29 @@
                 <div class="s-filter-editor-row">
                   <span class="s-filter-editor-label">Value</span>
 
-                  {#if type === "select" && field?.options}
+                  {#if type === "select" && field?.options && ["in", "not_in", "any", "all"].includes(rule.operator)}
+                    <div class="s-filter-suggestions" style="max-height: 140px;">
+                      {#each field.options as opt}
+                        {@const val = typeof opt === "object" ? opt.value : opt}
+                        {@const lbl = typeof opt === "object" ? opt.label || opt.value : opt}
+                        {@const arr = Array.isArray(rule.value) ? rule.value : (rule.value ? [rule.value] : [])}
+                        {@const checked = arr.includes(val)}
+                        <label class="s-filter-suggestion-item" style="display: flex; align-items: center; gap: 8px;">
+                          <input
+                            type="checkbox"
+                            {checked}
+                            onchange={(e) => {
+                              const next = e.target.checked
+                                ? [...arr, val]
+                                : arr.filter((v) => v !== val);
+                              rule.value = next;
+                            }}
+                          />
+                          <span>{lbl}</span>
+                        </label>
+                      {/each}
+                    </div>
+                  {:else if type === "select" && field?.options}
                     <select
                       class="s-filter-editor-select"
                       bind:value={rule.value}

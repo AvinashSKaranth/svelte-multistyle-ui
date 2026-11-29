@@ -3,6 +3,9 @@
   import { defaults } from "../config.js";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
@@ -32,7 +35,7 @@
   {...rest}
 >
   {#each items as item}
-    <button
+    <button type="button"
       class="s-btn-group-item"
       class:active={value === item.value}
       onclick={() => handleClick(item)}

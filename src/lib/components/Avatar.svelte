@@ -3,6 +3,9 @@
   import { defaults } from "../config.js";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
@@ -22,6 +25,10 @@
   const sizeClass = $derived(`avatar-${size}`);
 
   let imgError = $state(false);
+  $effect(() => {
+    src;
+    imgError = false;
+  });
 </script>
 
 <div class={cn("s-avatar", styleClass, themeClass, sizeClass, className)} {...rest}>

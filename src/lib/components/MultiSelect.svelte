@@ -1,6 +1,8 @@
 <script>
   import Select from "./Select.svelte";
-  import "./multiselect-styles.css";
+
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
 
   let {
     selected = $bindable([]),

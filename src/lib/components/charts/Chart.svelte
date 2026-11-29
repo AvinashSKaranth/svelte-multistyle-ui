@@ -6,6 +6,9 @@
   import { cn } from "../../utils/cn.js";
   import { buildData, buildOptions, readTokens } from "./chart-config.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     type,
     data = null,
@@ -130,13 +133,18 @@
     const canvas = canvasEl;
     const tokens = readTokens(canvas);
 
+    const snapData = $state.snapshot(normalized.data);
+    const snapSeries = $state.snapshot(normalized.series);
+    const snapLabels = $state.snapshot(normalized.labels);
+    const snapOptions = $state.snapshot(options);
+
     // Check if a chart already exists on this canvas
     const existing = ChartJS.getChart(canvas);
 
     if (existing && existing.config.type === type) {
       // Shape unchanged — update data and options in place
-      existing.data = buildData(type, { data: normalized.data, series: normalized.series, labels: normalized.labels }, tokens);
-      existing.options = buildOptions(type, style, tokens, { title, legend, animated, userOptions: options, seriesCount, xAxisLabel, yAxisLabel });
+      existing.data = buildData(type, { data: snapData, series: snapSeries, labels: snapLabels }, tokens);
+      existing.options = buildOptions(type, style, tokens, { title, legend, animated, userOptions: snapOptions, seriesCount, xAxisLabel, yAxisLabel });
       existing.update();
       chartInstance = existing;
       return;
@@ -147,8 +155,8 @@
 
     const cfg = {
       type,
-      data: buildData(type, { data: normalized.data, series: normalized.series, labels: normalized.labels }, tokens),
-      options: buildOptions(type, style, tokens, { title, legend, animated, userOptions: options, seriesCount, xAxisLabel, yAxisLabel }),
+      data: buildData(type, { data: snapData, series: snapSeries, labels: snapLabels }, tokens),
+      options: buildOptions(type, style, tokens, { title, legend, animated, userOptions: snapOptions, seriesCount, xAxisLabel, yAxisLabel }),
     };
 
     let rafId = 0;
@@ -201,8 +209,14 @@
       const existing = ChartJS.getChart(canvasEl);
       if (!existing) return;
       const tokens = readTokens(canvasEl);
-      existing.data = buildData(type, { data: normalized.data, series: normalized.series, labels: normalized.labels }, tokens);
-      existing.options = buildOptions(type, style, tokens, { title, legend, animated, userOptions: options, seriesCount, xAxisLabel, yAxisLabel });
+      existing.data = buildData(type, {
+        data: $state.snapshot(normalized.data),
+        series: $state.snapshot(normalized.series),
+        labels: $state.snapshot(normalized.labels),
+      }, tokens);
+      existing.options = buildOptions(type, style, tokens, {
+        title, legend, animated, userOptions: $state.snapshot(options), seriesCount, xAxisLabel, yAxisLabel,
+      });
       existing.update("none");
     });
     observer.observe(root, { attributes: true, attributeFilter: ["class"] });

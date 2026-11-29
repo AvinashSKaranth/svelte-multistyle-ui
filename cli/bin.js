@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 // svelte-multistyle-ui CLI — YAML -> Svelte 5 route page generator.
 // Usage: npx svelte-multistyle-ui generate --input page.yaml --output ./src/routes/demo.svelte
+import fs from "node:fs";
 import { generate } from "./generate.js";
 
-const VERSION = "0.0.4-alpha";
+const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
+const VERSION = pkg.version || "0.0.0";
 
 function parseArgs(argv) {
   const positional = [];

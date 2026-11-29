@@ -5,7 +5,7 @@
 
 import { createHistory } from "./history.js";
 import { getSelectionState } from "./selection-engine.js";
-import { sanitizeHTML, sanitizeURL, plainTextFromHTML } from "./sanitizer.js";
+import { sanitizeHTML, sanitizeURL, isAllowedEmbedURL, plainTextFromHTML } from "./sanitizer.js";
 import {
   createElement,
   ensureParagraph,
@@ -236,10 +236,15 @@ export class TextEditorCore {
     }
 
     if (key === "Tab") {
-      e.preventDefault();
-      if (shift) this.exec("outdent");
-      else this.exec("indent");
-      this._emitChange();
+      const sel = window.getSelection();
+      const anchor = sel?.anchorNode;
+      const listNode = anchor ? closest(anchor.nodeType === 3 ? anchor.parentElement : anchor, "li, ul, ol") : null;
+      if (listNode) {
+        e.preventDefault();
+        if (shift) this.exec("outdent");
+        else this.exec("indent");
+        this._emitChange();
+      }
       return;
     }
   }
@@ -256,10 +261,16 @@ export class TextEditorCore {
     e.preventDefault();
     const html = e.clipboardData.getData("text/html");
     const text = e.clipboardData.getData("text/plain");
-    const toInsert = html ? sanitizeHTML(html) : (text ? text.replace(/\n/g, "<br>") : "");
-    if (toInsert) {
+    if (html) {
+      const sanitized = sanitizeHTML(html);
+      if (sanitized) {
+        this._recordBeforeMutation();
+        this.exec("insertHTML", sanitized);
+        this._emitChange();
+      }
+    } else if (text) {
       this._recordBeforeMutation();
-      this.exec("insertHTML", toInsert);
+      this.exec("insertText", text);
       this._emitChange();
     }
   }
@@ -277,8 +288,14 @@ export class TextEditorCore {
   _insertImageFromFile(file) {
     const reader = new FileReader();
     reader.onload = (ev) => {
+      const safeSrc = sanitizeURL(ev.target.result, { allowDataImage: true });
+      if (!safeSrc) return;
       this._recordBeforeMutation();
-      this.exec("insertHTML", `<img src="${ev.target.result}" alt="" style="max-width:100%;" />`);
+      const img = document.createElement("img");
+      img.setAttribute("src", safeSrc);
+      img.setAttribute("alt", "");
+      img.style.maxWidth = "100%";
+      this.exec("insertHTML", img.outerHTML);
       this._emitChange();
     };
     reader.readAsDataURL(file);
@@ -505,8 +522,13 @@ export class TextEditorCore {
       existing.setAttribute("target", target || "_self");
       if (text) existing.textContent = text;
     } else {
-      const anchor = `<a href="${url}"${title ? ` title="${title}"` : ""} target="${target || "_self"}" rel="noopener noreferrer">${text || url}</a>`;
-      this.exec("insertHTML", anchor);
+      const anchor = document.createElement("a");
+      anchor.setAttribute("href", url);
+      if (title) anchor.setAttribute("title", title);
+      anchor.setAttribute("target", target || "_self");
+      anchor.setAttribute("rel", "noopener noreferrer");
+      anchor.textContent = text || url;
+      this.exec("insertHTML", anchor.outerHTML);
     }
     this._emitChange();
   }
@@ -519,34 +541,48 @@ export class TextEditorCore {
   }
 
   insertImage({ src, alt, width, align, caption }) {
-    if (!src) return;
+    const safeSrc = sanitizeURL(src, { allowDataImage: true });
+    if (!safeSrc) return;
     this.focus();
     this._recordBeforeMutation();
 
-    let figure = "";
-    const style = [];
-    if (width) style.push(`width:${width}`);
-    if (align) {
-      style.push(`float:${align}`);
-      if (align === "left" || align === "right") {
-        style.push("margin:0 12px 12px 0");
+    const img = document.createElement("img");
+    img.setAttribute("src", safeSrc);
+    img.setAttribute("alt", alt || "");
+
+    const applyLayoutStyle = (el) => {
+      if (width) el.style.width = String(width);
+      if (align === "left" || align === "right" || align === "center") {
+        if (align === "left" || align === "right") {
+          el.style.float = align;
+          el.style.margin = "0 12px 12px 0";
+        } else {
+          el.style.display = "block";
+          el.style.margin = "0 auto";
+        }
       }
-    }
-    const styleAttr = style.length ? ` style="${style.join(";")}"` : "";
+    };
 
     if (caption) {
-      figure = `<figure${styleAttr}><img src="${src}" alt="${alt || ""}" style="max-width:100%;display:block;" /><figcaption>${caption}</figcaption></figure>`;
+      const figure = document.createElement("figure");
+      applyLayoutStyle(figure);
+      img.style.maxWidth = "100%";
+      img.style.display = "block";
+      const figcaption = document.createElement("figcaption");
+      figcaption.textContent = caption;
+      figure.appendChild(img);
+      figure.appendChild(figcaption);
+      this.exec("insertHTML", figure.outerHTML);
     } else {
-      figure = `<img src="${src}" alt="${alt || ""}"${styleAttr} style="max-width:100%;" />`;
+      applyLayoutStyle(img);
+      img.style.maxWidth = "100%";
+      this.exec("insertHTML", img.outerHTML);
     }
-    this.exec("insertHTML", figure);
     this._emitChange();
   }
 
   insertVideo({ src, width = "560", height = "315" }) {
     if (!src) return;
-    this.focus();
-    this._recordBeforeMutation();
 
     let embedUrl = src;
     const youtubeMatch = src.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/);
@@ -558,8 +594,18 @@ export class TextEditorCore {
       embedUrl = `https://player.vimeo.com/video/${vimeoMatch[1]}`;
     }
 
-    const iframe = `<iframe src="${embedUrl}" width="${width}" height="${height}" frameborder="0" allowfullscreen></iframe>`;
-    this.exec("insertHTML", iframe);
+    if (!isAllowedEmbedURL(embedUrl)) return;
+
+    this.focus();
+    this._recordBeforeMutation();
+
+    const iframe = document.createElement("iframe");
+    iframe.setAttribute("src", embedUrl);
+    iframe.setAttribute("width", String(parseInt(width, 10) || 560));
+    iframe.setAttribute("height", String(parseInt(height, 10) || 315));
+    iframe.setAttribute("frameborder", "0");
+    iframe.setAttribute("allowfullscreen", "");
+    this.exec("insertHTML", iframe.outerHTML);
     this._emitChange();
   }
 

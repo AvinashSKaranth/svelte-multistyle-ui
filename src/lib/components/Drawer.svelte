@@ -3,7 +3,11 @@
   import { defaults } from "../config.js";
   import { fade } from "svelte/transition";
   import { portal } from "../actions/portal.js";
+  import { dialog } from "../actions/dialog.js";
   import { cn } from "../utils/cn.js";
+
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
 
   let {
     style: styleProp,
@@ -53,6 +57,7 @@
 {#if open}
   <div
     use:portal
+    use:dialog={{ onclose: handleClose }}
     class={cn("s-drawer-overlay", className)}
     transition:fade={{ duration: 200 }}
     onclick={handleBackdrop}

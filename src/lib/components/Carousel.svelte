@@ -3,6 +3,9 @@
   import { defaults } from "../config.js";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
@@ -24,14 +27,15 @@
   let isHovering = $state(false);
   const total = $derived(slides.length);
 
-  function goTo(index) {
+  function goTo(index, explicitDirection = null) {
+    if (total === 0) return;
     const next = ((index % total) + total) % total;
-    direction = next > current ? 1 : -1;
+    direction = explicitDirection ?? (next > current ? 1 : -1);
     current = next;
   }
 
-  function next() { goTo(current + 1); }
-  function prev() { goTo(current - 1); }
+  function next() { goTo(current + 1, 1); }
+  function prev() { goTo(current - 1, -1); }
 
   // Auto-play with proper cleanup
   $effect(() => {
@@ -92,14 +96,15 @@
   </div>
 
   {#if showArrows && total > 1}
-    <button class="s-carousel-arrow s-carousel-prev" onclick={prev} aria-label="Previous slide">❮</button>
-    <button class="s-carousel-arrow s-carousel-next" onclick={next} aria-label="Next slide">❯</button>
+    <button type="button" class="s-carousel-arrow s-carousel-prev" onclick={prev} aria-label="Previous slide">❮</button>
+    <button type="button" class="s-carousel-arrow s-carousel-next" onclick={next} aria-label="Next slide">❯</button>
   {/if}
 
   {#if showIndicators && total > 1}
     <div class="s-carousel-indicators" role="tablist">
       {#each slides as _, i}
         <button
+          type="button"
           class="s-carousel-dot"
           class:active={i === current}
           onclick={() => goTo(i)}

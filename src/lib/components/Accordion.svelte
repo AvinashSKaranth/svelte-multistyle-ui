@@ -3,6 +3,9 @@
   import { defaults } from "../config.js";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
@@ -38,7 +41,7 @@
 <div class={cn("s-accordion", styleClass, themeClass, className)} {...rest}>
   {#each items as item}
     <div class="s-accordion-item" class:open={openItems.has(item.id)}>
-      <button
+      <button type="button"
         class="s-accordion-header"
         onclick={() => toggle(item.id)}
         aria-expanded={openItems.has(item.id)}

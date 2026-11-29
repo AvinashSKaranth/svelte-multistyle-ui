@@ -3,7 +3,11 @@
   import { defaults } from "../config.js";
   import { fade, scale } from "svelte/transition";
   import { portal } from "../actions/portal.js";
+  import { dialog } from "../actions/dialog.js";
   import { cn } from "../utils/cn.js";
+
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
 
   let {
     style: styleProp,
@@ -37,6 +41,7 @@
 {#if open}
   <div
     use:portal
+    use:dialog={{ onclose: handleClose }}
     class={cn("s-modal-overlay", styleClass, themeClass, className)}
     transition:fade={{ duration: 200 }}
     onclick={handleBackdrop}
@@ -47,7 +52,7 @@
     <div class="s-modal {sizeClass}" transition:scale={{ start: 0.95, duration: 200 }}>
       <div class="s-modal-header">
         <h2 class="s-modal-title">{title}</h2>
-        <button class="s-modal-close" onclick={handleClose} aria-label="Close"
+        <button type="button" class="s-modal-close" onclick={handleClose} aria-label="Close"
           >&times;</button
         >
       </div>

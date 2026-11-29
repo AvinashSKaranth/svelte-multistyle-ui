@@ -1,6 +1,9 @@
 <script>
   import { flowPortPoint, flowShape, nodeSize } from "../../graph/geometry.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let { node, ports, definition, direction, selected, pending, onmove, onselect, onopen, onport, onportkey, onnudge,
     onresize, onresizekey } = $props();
   const size = $derived(nodeSize(node, ports, true));

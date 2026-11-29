@@ -162,7 +162,9 @@ export function generateThemeCss(name, config, override = null) {
  * @param {boolean} isDark
  */
 export function applyThemeToElement(el, config, isDark) {
-  const map = isDark ? resolveDark(config) : resolveLight(config);
+  const map = isDark
+    ? { ...resolveLight(config), ...resolveDark(config) }
+    : resolveLight(config);
   // clear stale --t-* vars set by a previous apply
   for (let i = el.style.length - 1; i >= 0; i--) {
     const prop = el.style[i];

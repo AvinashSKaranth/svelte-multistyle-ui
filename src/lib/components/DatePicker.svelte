@@ -2,10 +2,14 @@
   import "./datepicker-styles.css";
   import { defaults, iconClass } from "../config.js";
   import { portal } from "../actions/portal.js";
+  import { dialog } from "../actions/dialog.js";
   import { cn } from "../utils/cn.js";
   import dayjs from "dayjs";
   import customParseFormat from "dayjs/plugin/customParseFormat";
   dayjs.extend(customParseFormat);
+
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
 
   let {
     style: styleProp,
@@ -27,8 +31,7 @@
   const theme = $derived(themeProp ?? defaults.theme);
   const styleClass = $derived(`s-datepicker-${style}`);
   const themeClass = $derived(`theme-${theme}`);
-  const uid = Math.random().toString(36).slice(2, 9);
-  const internalId = `dp-${uid}`;
+  const internalId = `dp-${$props.id()}`;
   const dispFormat = $derived(displayFormat ?? format);
 
   // State
@@ -48,14 +51,28 @@
   }
 
   function parseDate(str, f) {
-    const d = dayjs(str, toDayjsFmt(f));
-    return d.isValid() ? d.toDate() : null;
+    if (!str) return null;
+    const d = dayjs(str, toDayjsFmt(f), true);
+    if (d.isValid()) return d.toDate();
+    const loose = dayjs(str, toDayjsFmt(f));
+    return loose.isValid() ? loose.toDate() : null;
   }
 
+  // Sync internal selectedDate / viewDate when parent updates or clears `value`
+  $effect(() => {
+    const parsed = value ? parseDate(value, format) : null;
+    selectedDate = parsed;
+    if (parsed) {
+      viewDate = new Date(parsed);
+    }
+  });
+
   // Derived
-  const displayValue = $derived(
-    value ? fmt(parseDate(value, format) || new Date(), dispFormat) : "",
-  );
+  const displayValue = $derived.by(() => {
+    if (!value) return "";
+    const parsed = parseDate(value, format);
+    return parsed ? fmt(parsed, dispFormat) : "";
+  });
   const inputPlaceholder = $derived(placeholder || dispFormat.toLowerCase());
 
   // Floating-label support — mirrors Input.svelte. Material / Material 3 float
@@ -332,6 +349,7 @@
       class:s-datepicker-mobile={isMobile}
       bind:this={overlayEl}
       use:portal
+      use:dialog={{ onclose: () => (open = false), lockScroll: isMobile }}
       role="dialog"
       aria-modal="true"
       aria-label="Date picker"

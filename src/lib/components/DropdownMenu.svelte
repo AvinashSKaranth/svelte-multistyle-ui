@@ -4,6 +4,9 @@
   import { fly } from "svelte/transition";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
@@ -40,6 +43,26 @@
     close();
   }
 
+  function handleMenuKeydown(e) {
+    if (!menuEl) return;
+    const btns = Array.from(menuEl.querySelectorAll('[role="menuitem"]:not([disabled])'));
+    if (btns.length === 0) return;
+    const idx = btns.indexOf(document.activeElement);
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      btns[(idx + 1) % btns.length].focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      btns[(idx - 1 + btns.length) % btns.length].focus();
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      btns[0].focus();
+    } else if (e.key === "End") {
+      e.preventDefault();
+      btns[btns.length - 1].focus();
+    }
+  }
+
   // Click outside to close
   $effect(() => {
     if (!open) return;
@@ -73,7 +96,7 @@
     role="button"
     tabindex="0"
     aria-expanded={open}
-    onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") toggle(); }}
+    onkeydown={(e) => { if (e.key === "Enter" || e.key === " " || e.key === "ArrowDown") { e.preventDefault(); open = true; requestAnimationFrame(() => menuEl?.querySelector('[role="menuitem"]:not([disabled])')?.focus()); } }}
   >
     {@render children?.()}
   </div>
@@ -88,12 +111,13 @@
         opacity: 0
       }}
       role="menu"
+      onkeydown={handleMenuKeydown}
     >
       {#each items as item}
         {#if item.divider}
           <div class="s-dropdown-divider"></div>
         {:else}
-          <button
+          <button type="button"
             class="s-dropdown-item"
             class:active={item.active}
             disabled={item.disabled}

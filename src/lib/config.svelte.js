@@ -4,7 +4,10 @@
  * These must live in a `.svelte.js` file so Svelte 5 runes work at module scope.
  * Import through `config.js` for a clean public API.
  */
+import { getContext, setContext } from "svelte";
 import { styleFonts } from "./themes/fonts.js";
+
+const MULTISTYLE_CTX = Symbol("svelte-multistyle-ui");
 
 /**
  * Shared reactive default style/theme/mode/font. Mutate properties (do not
@@ -71,11 +74,41 @@ function applyFontToRoot(style, font) {
  *   carbon→IBM Plex Sans, …). A specific stack is applied as `--t-font` on
  *   <html> so every component inherits it.
  */
+export function getMultistyleDefaults() {
+  try {
+    return getContext(MULTISTYLE_CTX) || defaults;
+  } catch {
+    return defaults;
+  }
+}
+
 export function initMultistyleUI({ style = "material", theme = "default", mode = "system", font = "auto" } = {}) {
-  defaults.style = style;
-  defaults.theme = theme;
-  defaults.mode = mode;
-  defaults.font = font;
-  applyFontToRoot(style, font);
+  try {
+    const existing = getContext(MULTISTYLE_CTX);
+    if (existing) {
+      existing.style = style;
+      existing.theme = theme;
+      existing.mode = mode;
+      existing.font = font;
+    } else {
+      setContext(MULTISTYLE_CTX, {
+        style,
+        theme,
+        mode,
+        font,
+        systemDark: defaults.systemDark,
+      });
+    }
+  } catch {
+    // Called outside component initialization
+  }
+
+  if (typeof window !== "undefined") {
+    defaults.style = style;
+    defaults.theme = theme;
+    defaults.mode = mode;
+    defaults.font = font;
+    applyFontToRoot(style, font);
+  }
 }
 

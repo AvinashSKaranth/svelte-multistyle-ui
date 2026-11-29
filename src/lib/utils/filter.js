@@ -88,6 +88,11 @@ export function evaluateCondition(rawVal, operator, targetVal) {
     return false;
   }
 
+  // If target value is null/undefined for a binary operator, treat as unmatched
+  if (targetVal === null || targetVal === undefined) {
+    return false;
+  }
+
   // Array / Tags handling
   if (Array.isArray(rawVal)) {
     const arr = rawVal.map((v) => String(v).toLowerCase());
@@ -234,10 +239,18 @@ export function filterItems(items = [], options = {}) {
       if (!matchesSearch) return false;
     }
 
-    // 2. Filter conditions matching
-    if (!filters || filters.length === 0) return true;
+    // 2. Filter conditions matching (skip incomplete/empty non-unary rules)
+    const activeFilters = (filters || []).filter((rule) => {
+      if (!rule?.field) return false;
+      const fType = fieldMap.get(rule.field)?.type || "text";
+      if (isUnaryOperator(rule.operator, fType)) return true;
+      if (rule.value === null || rule.value === undefined || rule.value === "") return false;
+      if (Array.isArray(rule.value) && rule.value.length === 0) return false;
+      return true;
+    });
+    if (activeFilters.length === 0) return true;
 
-    const conditionResults = filters.map((rule) => {
+    const conditionResults = activeFilters.map((rule) => {
       const rawVal = item[rule.field];
       return evaluateCondition(rawVal, rule.operator, rule.value);
     });

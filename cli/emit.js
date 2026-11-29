@@ -36,9 +36,8 @@ export function emitPage(doc, cfg) {
 
 function emitImports(used) {
   const components = [...used].sort();
-  const lines = [];
+  const lines = [`import { onMount } from "svelte";`];
   if (components.length) {
-    lines.push(`import { onMount } from "svelte";`);
     lines.push(`import { ${components.join(", ")} } from "svelte-multistyle-ui";`);
   }
   return lines;
@@ -98,14 +97,24 @@ function emitBody(nodes, depth, used) {
   return nodes.map((n) => emitNode(n, depth, used)).filter(Boolean).join("\n");
 }
 
+/** Escape literal text so Svelte never interprets `{expr}` or raw HTML tags. */
+function escapeSvelteText(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/\{/g, "&#123;")
+    .replace(/\}/g, "&#125;");
+}
+
 /** @returns {string|null} */
 function emitNode(node, depth, used) {
   const indent = IND.repeat(depth);
   // Plain string node => literal text.
-  if (typeof node === "string") return indent + node;
+  if (typeof node === "string") return indent + escapeSvelteText(node);
   if (!node || typeof node !== "object") return null;
   // { text: "..." } leaf text node.
-  if (typeof node.text === "string") return indent + node.text;
+  if (typeof node.text === "string") return indent + escapeSvelteText(node.text);
 
   const name = node.component;
   const entry = registry[name];
@@ -124,7 +133,7 @@ function emitNode(node, depth, used) {
     case "container": {
       const children = node.children;
       if (children == null) return `${open} />`;
-      if (typeof children === "string") return `${open}>${children}</${name}>`;
+      if (typeof children === "string") return `${open}>${escapeSvelteText(children)}</${name}>`;
       if (Array.isArray(children)) {
         const inner = emitBody(children, depth + 1, used);
         if (!inner) return `${open} />`;
@@ -138,7 +147,7 @@ function emitNode(node, depth, used) {
       const blocks = snippets.map((sn) => {
         const content = node.snippets?.[sn];
         let inner = "";
-        if (typeof content === "string") inner = `${IND.repeat(depth + 2)}${content}`;
+        if (typeof content === "string") inner = `${IND.repeat(depth + 2)}${escapeSvelteText(content)}`;
         else if (Array.isArray(content)) inner = emitBody(content, depth + 2, used);
         return `${indent}${IND}{#snippet ${sn}()}\n${inner ? inner + "\n" : ""}${indent}${IND}{/snippet}`;
       });
@@ -178,6 +187,9 @@ function emitProp(key, value) {
   if (typeof value === "string") {
     const ref = value.match(/^\{([A-Za-z_$][\w$]*)\}$/);
     if (ref) return `${key}={${ref[1]}}`; // reactive ref to a state var
+    if (value.includes("{") || value.includes("}")) {
+      return `${key}={${JSON.stringify(value)}}`; // prevent Svelte from evaluating {expr} inside quoted attrs
+    }
     return `${key}=${JSON.stringify(value)}`; // plain string literal
   }
   if (typeof value === "number" || typeof value === "boolean") {

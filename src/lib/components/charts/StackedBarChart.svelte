@@ -1,5 +1,7 @@
 <script>
   import Chart from "./Chart.svelte";
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
   let { data, series, labels, title, height, legend, animated, options: userOpts = {}, style, theme, class: className = "", ...rest } = $props();
   // Merge user options over the stacked defaults so users can override
   let mergedOptions = $derived.by(() => {

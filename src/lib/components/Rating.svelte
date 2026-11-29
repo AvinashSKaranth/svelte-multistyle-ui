@@ -3,6 +3,9 @@
   import { defaults } from "../config.js";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
@@ -63,6 +66,22 @@
   function leaveHover() {
     if (!readonly) isHovering = 0;
   }
+
+  function handleStarKeydown(e, star) {
+    if (readonly) return;
+    let next = null;
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") next = Math.min(max, (value || 0) + 1);
+    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") next = Math.max(1, (value || 1) - 1);
+    else if (e.key === "Home") next = 1;
+    else if (e.key === "End") next = max;
+    else if (e.key === "Enter" || e.key === " ") next = star;
+    if (next !== null) {
+      e.preventDefault();
+      value = next;
+      const radios = e.currentTarget.parentElement?.querySelectorAll('[role="radio"]');
+      radios?.[Math.max(0, Math.min(max - 1, Math.ceil(next) - 1))]?.focus();
+    }
+  }
 </script>
 
 <div
@@ -76,12 +95,13 @@
       class="s-rating-star {getFillClass(star)}"
       class:clickable={!readonly}
       onclick={(e) => updateValue(star, e)}
-      onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (!readonly) value = star; } }}
+      onkeydown={(e) => handleStarKeydown(e, star)}
       onmousemove={(e) => handleHover(star, e)}
       onmouseleave={leaveHover}
       role="radio"
       aria-checked={star <= value}
-      tabindex={readonly ? -1 : 0}
+      aria-label={`${star} star${star === 1 ? "" : "s"}`}
+      tabindex={readonly ? -1 : (star === Math.max(1, Math.min(max, Math.round(value || 1))) ? 0 : -1)}
     >
       {#if getFillClass(star) === "star-half"}
         <!-- Half star: filled left half + empty right half -->

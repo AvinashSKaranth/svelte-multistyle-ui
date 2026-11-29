@@ -4,10 +4,10 @@
  */
 
 const ALLOWED_TAGS = new Set([
-  "p", "div", "span", "br", "strong", "em", "u", "s", "sup", "sub",
+  "p", "div", "span", "br", "b", "i", "strong", "em", "u", "s", "sup", "sub", "font",
   "ul", "ol", "li", "blockquote", "pre", "code",
   "table", "thead", "tbody", "tr", "td", "th", "caption",
-  "img", "a", "iframe", "hr", "h1", "h2", "h3", "h4", "h5", "h6",
+  "figure", "figcaption", "img", "a", "iframe", "hr", "h1", "h2", "h3", "h4", "h5", "h6",
 ]);
 
 const FORBIDDEN_TAGS = new Set([
@@ -19,6 +19,7 @@ const ALLOWED_ATTRS = new Set([
   "href", "title", "target", "rel",
   "src", "alt", "width", "height",
   "align", "class", "style",
+  "color", "face", "size",
   "colspan", "rowspan",
   "frameborder", "allowfullscreen",
 ]);
@@ -102,6 +103,11 @@ function cleanNode(node) {
         continue;
       }
 
+      if (tag === "iframe" && !isAllowedEmbedURL(child.getAttribute("src") || "")) {
+        node.removeChild(child);
+        continue;
+      }
+
       if (!ALLOWED_TAGS.has(tag)) {
         // Unwrap unknown tags (keep children).
         const parent = child.parentNode;
@@ -115,12 +121,23 @@ function cleanNode(node) {
       // Clean attributes.
       const attrs = Array.from(child.attributes);
       for (const attr of attrs) {
-        if (!ALLOWED_ATTRS.has(attr.name.toLowerCase())) {
+        const attrName = attr.name.toLowerCase();
+        if (!ALLOWED_ATTRS.has(attrName)) {
           child.removeAttribute(attr.name);
           continue;
         }
-        if (attr.name.toLowerCase() === "style") {
+        if (attrName === "style") {
           child.setAttribute("style", sanitizeInlineStyles(attr.value));
+        } else if (attrName === "href") {
+          const safeHref = tag === "a" ? sanitizeURL(attr.value) : "";
+          if (safeHref) child.setAttribute("href", safeHref);
+          else child.removeAttribute("href");
+        } else if (attrName === "src") {
+          let safeSrc = "";
+          if (tag === "img") safeSrc = sanitizeURL(attr.value, { allowDataImage: true });
+          else if (tag === "iframe") safeSrc = isAllowedEmbedURL(attr.value) ? sanitizeURL(attr.value) : "";
+          if (safeSrc) child.setAttribute("src", safeSrc);
+          else child.removeAttribute("src");
         }
       }
 
@@ -141,17 +158,67 @@ function sanitizeInlineStyles(styleValue) {
     if (colonIdx === -1) continue;
     const prop = decl.slice(0, colonIdx).trim().toLowerCase();
     const value = decl.slice(colonIdx + 1).trim();
-    if (ALLOWED_CSS_PROPS.has(prop) && value && !/javascript:/i.test(value)) {
+    if (
+      ALLOWED_CSS_PROPS.has(prop) &&
+      value &&
+      !/javascript:|expression\s*\(|url\s*\(|-moz-binding|behavior\s*:/i.test(value)
+    ) {
       cleaned.push(`${prop}: ${value}`);
     }
   }
   return cleaned.join("; ");
 }
 
-export function sanitizeURL(url) {
-  if (!url) return "";
-  if (/^javascript:/i.test(url)) return "";
-  return url;
+const ALLOWED_URL_SCHEMES = new Set(["http:", "https:", "mailto:", "tel:"]);
+const ALLOWED_EMBED_HOSTS = new Set([
+  "www.youtube.com",
+  "youtube.com",
+  "www.youtube-nocookie.com",
+  "player.vimeo.com",
+]);
+const SAFE_DATA_IMAGE_RE = /^data:image\/(?:png|jpe?g|gif|webp|avif);base64,[a-z0-9+/=\s]+$/i;
+
+export function isAllowedEmbedURL(url) {
+  const safe = sanitizeURL(url);
+  if (!safe) return false;
+  try {
+    const parsed = new URL(safe);
+    return parsed.protocol === "https:" && ALLOWED_EMBED_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+export function sanitizeURL(url, { allowDataImage = false } = {}) {
+  if (!url || typeof url !== "string") return "";
+  const trimmed = url.trim();
+  if (!trimmed) return "";
+
+  // Strip control characters and whitespace when inspecting the scheme to block obfuscated `java\nscript:` etc.
+  const normalized = trimmed.replace(/[\u0000-\u0020\u007F]+/g, "");
+  if (!normalized) return "";
+
+  if (allowDataImage && SAFE_DATA_IMAGE_RE.test(normalized)) {
+    return trimmed;
+  }
+
+  // Allow relative paths (e.g. /foo, ./bar, ../baz, #anchor, ?query) without protocol-relative //
+  if (/^(\/(?!\/)|\.\/|\.\.\/|#|\?)/.test(normalized)) {
+    return trimmed;
+  }
+
+  // Scheme-less relative path (no colon before first slash/query/hash)
+  const colonIdx = normalized.indexOf(":");
+  const slashIdx = normalized.search(/[/?#]/);
+  if (colonIdx === -1 || (slashIdx !== -1 && slashIdx < colonIdx)) {
+    return trimmed;
+  }
+
+  const scheme = normalized.slice(0, colonIdx + 1).toLowerCase();
+  if (ALLOWED_URL_SCHEMES.has(scheme)) {
+    return trimmed;
+  }
+  return "";
 }
 
 export function plainTextFromHTML(html) {

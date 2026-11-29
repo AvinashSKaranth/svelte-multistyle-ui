@@ -3,6 +3,9 @@
   import { defaults } from "../config.js";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
@@ -22,7 +25,7 @@
   const presetClass = $derived(`fab-${preset}`);
 </script>
 
-<button
+<button type="button"
   class={cn("s-fab", styleClass, themeClass, presetClass, `fab-${position}`, className)}
   {onclick}
   {...rest}

@@ -2,6 +2,9 @@
   import "./grid-styles.css";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     columns = 1,
     gap = "8px",

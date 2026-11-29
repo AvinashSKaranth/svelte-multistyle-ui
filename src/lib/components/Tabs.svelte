@@ -3,6 +3,9 @@
   import { defaults } from "../config.js";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
@@ -17,16 +20,33 @@
 
   const styleClass = $derived(`s-tabs-${style}`);
   const themeClass = $derived(`theme-${theme}`);
+
+  function handleTabKeydown(e, idx) {
+    if (!tabs || tabs.length === 0) return;
+    let nextIdx = idx;
+    if (e.key === "ArrowRight") nextIdx = (idx + 1) % tabs.length;
+    else if (e.key === "ArrowLeft") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+    else if (e.key === "Home") nextIdx = 0;
+    else if (e.key === "End") nextIdx = tabs.length - 1;
+    else return;
+    e.preventDefault();
+    active = tabs[nextIdx].id;
+    const buttons = e.currentTarget.parentElement?.querySelectorAll('[role="tab"]');
+    buttons?.[nextIdx]?.focus();
+  }
 </script>
 
 <div class={cn("s-tabs", styleClass, themeClass, className)} role="tablist" {...rest}>
-  {#each tabs as tab}
-    <button
+  {#each tabs as tab, idx}
+    {@const isActive = active === tab.id || (!active && idx === 0)}
+    <button type="button"
       class="s-tab"
       class:active={active === tab.id}
       role="tab"
       aria-selected={active === tab.id}
+      tabindex={isActive ? 0 : -1}
       onclick={() => (active = tab.id)}
+      onkeydown={(e) => handleTabKeydown(e, idx)}
     >
       {tab.label}
     </button>

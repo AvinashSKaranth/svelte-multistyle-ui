@@ -81,7 +81,7 @@ const registry = {
 
   // ---------------- Aggregate & Filter ----------------
   FilterBar:     { importName: "FilterBar",     kind: "leaf",     bindable: ["filters", "search", "activeView", "conjunction"], primaryBindable: "filters", listProps: ["fields", "views", "filters"] },
-  CrudView:      { importName: "CrudView",      kind: "children", bindable: ["data", "items", "selected", "currentPage", "filters", "search"], primaryBindable: "data", listProps: ["columns", "data", "items", "filterFields", "views", "actions"] },
+  CrudView:      { importName: "CrudView",      kind: "leaf",     bindable: ["data", "items", "selected", "currentPage", "filters", "search"], primaryBindable: "data", listProps: ["columns", "data", "items", "filterFields", "views", "actions"] },
 
   // ---------------- Charts (all forward to Chart base) ----------------
   BarChart:        { importName: "BarChart",        kind: "leaf", chart: true, listProps: ["data", "series", "labels"], objectProps: ["options"] },

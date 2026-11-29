@@ -4,6 +4,17 @@
   "description": "A multi-style, multi-theme Svelte 5 component library with multiple design styles and multiple color schemes",
   "type": "module",
   "license": "MIT",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AvinashSKaranth/svelte-multistyle-ui.git"
+  },
+  "homepage": "https://avinashskaranth.github.io/svelte-multistyle-ui/",
+  "engines": {
+    "node": ">=18"
+  },
   "svelte": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "bin": {
@@ -50,6 +61,14 @@
     "chart.js": "^4.5.1",
     "mermaid": "^12.3.0",
     "svelte": "^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "chart.js": {
+      "optional": true
+    },
+    "mermaid": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@playwright/test": "^1.50.1",

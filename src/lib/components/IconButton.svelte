@@ -3,12 +3,16 @@
   import { defaults, iconClass } from "../config.js";
   import { cn } from "../utils/cn.js";
 
+  /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
+
+
   let {
     style: styleProp,
     theme: themeProp,
     variant = "filled",
     preset = "primary",
     size = "md",
+    type = "button",
     disabled = false,
     icon,
     children,
@@ -29,10 +33,11 @@
 </script>
 
 <button
+  {type}
   class={cn("s-iconbtn", styleClass, themeClass, variantClass, presetClass, sizeClass, className)}
   {disabled}
   {onclick}
-  aria-label={ariaLabel}
+  aria-label={ariaLabel || undefined}
   {...rest}
 >
   {#if icon}
