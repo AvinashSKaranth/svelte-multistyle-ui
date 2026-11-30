@@ -30,6 +30,10 @@ Full CRUD list, filter, sort, pagination, bulk-actions, detail/edit view, and hi
 | `activeItem` | object \| null (bindable) | `null` | active row |
 | `selectable` / `selected` | boolean / array (bindable) | `true` / `[]` | row selection |
 | `allowCreate` / `allowView` / `allowEdit` / `allowDelete` / `allowArchive` / `allowAdd` / `allowExport` / `allowImport` | boolean | `true` | capability toggles (can be mapped from `OPTIONS` via `mapOptionsToCrudProps`) |
+| `iconClass` / `icons` / `labels` | string / object / object | Material Icons / `{}` / `{}` | customize icon font class, icon names/SVGs, and UI labels |
+| `actions` / `globalActions` | array \| fn / array | `null` | custom row actions (array or `(row) => [...]`) and toolbar actions |
+| `showHeader` / `showCountBadge` / `showFilterBar` / `showSearch` / `enableSavedViews` / `allowAddView` | boolean | `true` | toggle header, count badge, filter bar (auto-hidden when no filterable columns), search, saved views |
+| `drawerPosition` / `modalSize` / `searchKeys` | string / string / array | `"right"` / `"medium"` / `[]` | overlay & client search customization |
 | `breadcrumbs` | array (bindable) | `[]` | hierarchical breadcrumbs |
 | `childResource` / `childResources` | object / array | `null` / `[]` | nested child resources |
 | `onchange` | function | — | `({ page, perPage, sortKey, sortDirection, filters, search, conjunction, activeView }) => void` |
