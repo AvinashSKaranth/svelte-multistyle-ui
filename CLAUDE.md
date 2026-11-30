@@ -63,7 +63,7 @@ Each preset in `presets.js` has the shape `{ common, light, dark }`:
 
 - `common` (both modes): `primary`, `secondary`, `info`, `success`, `warning`, `error`, `textOnPrimary`, `buttonRadius`, `cardRadius`, `inputRadius`, `borderWidth`.
 - `light`: `text`, `surface`, `cardSurface` (all required hex).
-- `dark`: `text`, `surface`, `cardSurface`. `null` = HSL-invert from the light counterpart (default); an explicit hex overrides (used by dark-native themes so an already-dark light palette isn't flipped).
+- `dark`: `text`, `surface`, `cardSurface`. `null` = HSL-invert from the light counterpart (default); an explicit hex overrides (used by dark-native themes so an already-dark light palette isn't flipped). `dark` may also override any brand/status colour (`primary`, `secondary`, `info`, `success`, `warning`, `error`, `textOnPrimary`) when the light-mode fill is too dark to read as a foreground on a dark surface (ocean, forest, rose do this).
 
 Derived (NOT configurable, set by `generator.js`): `--t-text-hint`/`--t-text-muted`/`--t-text-disabled` = 50% transparency of `--t-text`; `--t-card-bg` = surface; `--t-card-border-color` = `color-mix(text 14%, surface)`; `--t-surface-bg` = `color-mix(surface 85%, #000)`; `--t-btn-bg` = primary; `--t-text-*` brand/status colors mirror their status counterparts. The hint/muted/disabled derivations are re-emitted per mode (light and dark) on purpose — a `color-mix()` custom property bakes at the declaring element using that element's `--t-text`, so a single `:root` derivation would freeze the light value and never follow the theme/dark block. Output is byte-stable across runs (fixed `TOKEN_ORDER`).
 

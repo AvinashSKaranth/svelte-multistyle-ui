@@ -36,8 +36,10 @@ export function emitPage(doc, cfg) {
 
 function emitImports(used) {
   const components = [...used].sort();
-  const rootComps = components.filter((c) => !registry[c]?.chart);
+  // importPath = default import from its own entry point; chart = Chart.js barrel.
+  const pathComps = components.filter((c) => registry[c]?.importPath);
   const chartComps = components.filter((c) => registry[c]?.chart);
+  const rootComps = components.filter((c) => !registry[c]?.chart && !registry[c]?.importPath);
   const lines = [`import { onMount } from "svelte";`];
   if (rootComps.length) {
     lines.push(`import { ${rootComps.join(", ")} } from "svelte-multistyle-ui";`);
@@ -45,6 +47,7 @@ function emitImports(used) {
   if (chartComps.length) {
     lines.push(`import { ${chartComps.join(", ")} } from "svelte-multistyle-ui/charts";`);
   }
+  for (const c of pathComps) lines.push(`import ${c} from "${registry[c].importPath}";`);
   return lines;
 }
 

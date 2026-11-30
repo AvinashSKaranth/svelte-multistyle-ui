@@ -4,7 +4,7 @@ import { registry } from "./registry.js";
 
 const TOP_KEYS = new Set(["style", "theme", "mode", "state", "body", "onMount", "imports"]);
 const VALID_MODES = new Set(["system", "light", "dark"]);
-const VALID_TYPES = new Set(["string", "number", "bool", "boolean", "array", "object"]);
+const VALID_TYPES = new Set(["string", "number", "bool", "boolean", "array", "object", "graph"]);
 
 /**
  * @param {any} doc parsed YAML

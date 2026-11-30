@@ -33,6 +33,8 @@
 
   const styleClass = $derived(`s-texteditor-${style}`);
   const themeClass = $derived(`theme-${theme}`);
+  const uid = $props.id();
+  const labelId = `texteditor-label-${uid}`;
 
   let wrapper = $state(null);
   let core = $state(null);
@@ -118,11 +120,13 @@
   {...rest}
 >
   {#if label}
-    <label class="s-texteditor-label">{label}</label>
+    <span id={labelId} class="s-texteditor-label">{label}</span>
   {/if}
   <div
     bind:this={wrapper}
     class="s-texteditor-root"
+    role="group"
+    aria-labelledby={label ? labelId : undefined}
     data-placeholder={placeholder}
     style:--texteditor-rows={rows}
     aria-disabled={disabled}

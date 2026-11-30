@@ -1,5 +1,5 @@
 // Global configuration
-export { defaults, iconClass, initMultistyleUI } from "./config.js";
+export { defaults, iconClass, initMultistyleUI, getMultistyleDefaults } from "./config.js";
 
 // Theme system — structured config + CSS generator (runtime API for custom themes)
 export { themes, generateThemeCss, resolveLight, resolveDark, applyThemeToElement, hexToHsl, hslToCss, invert, invertHex, styleFonts, fontOptions, SYSTEM_FONT } from "./themes/index.js";

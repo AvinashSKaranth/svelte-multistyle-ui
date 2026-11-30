@@ -203,7 +203,7 @@
     }
     selectedDate = dt;
     value = fmt(dt, format);
-    open = false;
+    closePicker();
   }
 
   function selectMonth(m) {
@@ -222,14 +222,14 @@
 
   // Click outside
   let wrapperEl;
-  let overlayEl;
+  let overlayEl = $state();
 
   function docClick(e) {
     // overlay is portaled to <body>, so it is no longer inside wrapperEl —
     // treat it as part of the picker for outside-click purposes.
     if (open && wrapperEl && !wrapperEl.contains(e.target) &&
         !(overlayEl && overlayEl.contains(e.target))) {
-      open = false;
+      closePicker();
     }
   }
 
@@ -350,6 +350,7 @@
       }}
       role="combobox"
       aria-expanded={open}
+      aria-controls={`${internalId}-popup`}
       aria-haspopup="dialog"
     />
     <span class="s-datepicker-trigger-icon {iconClass}" aria-hidden="true"
@@ -364,6 +365,7 @@
       bind:this={overlayEl}
       use:portal
       use:dialog={{ onclose: closePicker, lockScroll: isMobile }}
+      id={`${internalId}-popup`}
       role="dialog"
       aria-modal="true"
       aria-label="Date picker"
@@ -517,7 +519,7 @@
         <button
           type="button"
           class="s-dp-done-btn"
-          onclick={() => (open = false)}>Done</button
+          onclick={closePicker}>Done</button
         >
       {/if}
     </div>

@@ -29,6 +29,8 @@
   const theme = $derived(themeProp ?? _cfg.theme);
   const styleClass = $derived(`s-drawer-${style}`);
   const themeClass = $derived(`theme-${theme}`);
+  const uid = $props.id();
+  const titleId = `drawer-title-${uid}`;
 
   function handleClose() {
     open = false;
@@ -63,21 +65,22 @@
   <div
     use:portal
     use:dialog={{ onclose: handleClose }}
-    class={cn("s-drawer-overlay", className)}
+    class="s-drawer-overlay"
     transition:fade={{ duration: 200 }}
     onclick={handleBackdrop}
     role="presentation"
-    {...rest}
   >
     <div
-      class="s-drawer {styleClass} {themeClass} drawer-{position}"
+      class={cn("s-drawer", styleClass, themeClass, `drawer-${position}`, className)}
       transition:slideTransition
       role="dialog"
       aria-modal="true"
+      aria-labelledby={title ? titleId : undefined}
+      {...rest}
     >
       {#if title || showClose}
         <div class="s-drawer-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;">
-          {#if title}<h3 class="s-drawer-title" style="margin:0;font-size:16px;font-weight:600;">{title}</h3>{:else}<span></span>{/if}
+          {#if title}<h3 id={titleId} class="s-drawer-title" style="margin:0;font-size:16px;font-weight:600;">{title}</h3>{:else}<span></span>{/if}
           {#if showClose}<button type="button" class="s-drawer-close" onclick={handleClose} aria-label="Close" style="background:none;border:none;font-size:20px;line-height:1;cursor:pointer;color:inherit;">&times;</button>{/if}
         </div>
       {/if}

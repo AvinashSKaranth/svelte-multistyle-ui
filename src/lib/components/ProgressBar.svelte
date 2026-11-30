@@ -50,6 +50,8 @@
   }
 </script>
 
+<!-- Focusable only when it has a label popover to reveal -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <div
   class={cn("s-progressbar", styleClass, themeClass, sizeClass, className)}
   role="progressbar"

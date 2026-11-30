@@ -22,7 +22,7 @@
   let example = $state("flowchart");
   let source = $state(examples.flowchart.source);
   const usage = $derived(`<script>
-  import { MermaidChart } from 'svelte-multistyle-ui';
+  import MermaidChart from 'svelte-multistyle-ui/charts/MermaidChart.svelte';
   import 'svelte-multistyle-ui/theme.css';
 
   const source = ${JSON.stringify(examples[example].source)};

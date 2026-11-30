@@ -35,7 +35,10 @@ export const ocean = {
     buttonRadius: "10px", cardRadius: "12px", inputRadius: "8px", borderWidth: "1.5px",
   },
   light: { text: "#0c4a6e", surface: "#ffffff", cardSurface: "#e0f2fe" },
-  dark: { text: null, surface: null, cardSurface: null },
+  dark: {
+    text: null, surface: null, cardSurface: null,
+    primary: "#0ea5e9", secondary: "#06b6d4", info: "#0ea5e9", success: "#22c55e", warning: "#eab308", error: "#f43f5e", textOnPrimary: "#0f172a",
+  },
 };
 
 export const forest = {
@@ -46,7 +49,10 @@ export const forest = {
     buttonRadius: "8px", cardRadius: "12px", inputRadius: "8px", borderWidth: "1.5px",
   },
   light: { text: "#14532d", surface: "#ffffff", cardSurface: "#dcfce7" },
-  dark: { text: null, surface: null, cardSurface: null },
+  dark: {
+    text: null, surface: null, cardSurface: null,
+    primary: "#22c55e", secondary: "#16a34a", info: "#06b6d4", success: "#22c55e", warning: "#eab308", error: "#ef4444", textOnPrimary: "#0f172a",
+  },
 };
 
 export const rose = {
@@ -57,7 +63,10 @@ export const rose = {
     buttonRadius: "12px", cardRadius: "14px", inputRadius: "8px", borderWidth: "1.5px",
   },
   light: { text: "#881337", surface: "#ffffff", cardSurface: "#ffe4e6" },
-  dark: { text: null, surface: null, cardSurface: null },
+  dark: {
+    text: null, surface: null, cardSurface: null,
+    primary: "#f43f5e", secondary: "#fb7185", info: "#fb7185", success: "#22c55e", warning: "#facc15", error: "#f43f5e", textOnPrimary: "#0f172a",
+  },
 };
 
 // Dark-native: light mode is already dark; dark.* explicit so inversion does not flip to light.

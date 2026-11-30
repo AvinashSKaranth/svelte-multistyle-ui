@@ -102,6 +102,13 @@ export function palette(n, tokens) {
 /**
  * Build a Chart.js data object from the canonical user-facing API.
  */
+/** Number of series a chart will draw; drives the automatic legend. */
+export function countSeries({ data, series } = {}) {
+  if (series) return series.length;
+  if (data && !Array.isArray(data) && Array.isArray(data.datasets)) return data.datasets.length;
+  return data ? 1 : 0;
+}
+
 export function buildData(type, { data, series, labels }, tokens) {
   // Native Chart.js { labels, datasets } pass-through
   if (data && typeof data === "object" && !Array.isArray(data) && Array.isArray(data.datasets)) {

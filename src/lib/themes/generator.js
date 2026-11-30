@@ -92,13 +92,30 @@ export function resolveLight(c) {
  * @param {object} c theme config
  * @returns {Record<string, string>}
  */
+const DARK_BRAND_TOKENS = {
+  primary: ["--t-primary", "--t-btn-bg", "--t-text-primary"],
+  secondary: ["--t-secondary", "--t-text-secondary"],
+  info: ["--t-info", "--t-text-info"],
+  success: ["--t-success", "--t-text-success"],
+  warning: ["--t-warning", "--t-text-warning"],
+  error: ["--t-error", "--t-text-error"],
+  textOnPrimary: ["--t-text-on-primary"],
+};
+
 export function resolveDark(c) {
   const { light: l, dark: d } = c;
   // Text lifts high (stays light); surfaces lift low (stay darker than text).
   const darkText = d.text ?? invertHex(l.text, 20);
   const darkSurface = d.surface ?? invertHex(l.surface, 10);
   const darkCard = d.cardSurface ?? invertHex(l.cardSurface, 14);
+  // Optional dark brand/status overrides: a fill colour dark enough for white
+  // text in light mode is too dark as a foreground on a dark surface.
+  const brand = {};
+  for (const [key, tokens] of Object.entries(DARK_BRAND_TOKENS)) {
+    if (d[key] != null) for (const t of tokens) brand[t] = d[key];
+  }
   return {
+    ...brand,
     "--t-text": darkText,
     "--t-surface": darkSurface,
     "--t-card-surface": darkCard,

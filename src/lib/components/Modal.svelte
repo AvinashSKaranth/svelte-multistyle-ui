@@ -31,6 +31,8 @@
   const styleClass = $derived(`s-modal-${style}`);
   const themeClass = $derived(`theme-${theme}`);
   const sizeClass = $derived(`s-modal-${size}`);
+  const uid = $props.id();
+  const titleId = `modal-title-${uid}`;
 
   function handleClose() {
     open = false;
@@ -49,13 +51,18 @@
     class={cn("s-modal-overlay", styleClass, themeClass, className)}
     transition:fade={{ duration: 200 }}
     onclick={(e) => { handleBackdrop(e); onclickProp?.(e); }}
-    role="dialog"
-    aria-modal="true"
-    {...rest}
+    role="presentation"
   >
-    <div class="s-modal {sizeClass}" transition:scale={{ start: 0.95, duration: 200 }}>
+    <div
+      class="s-modal {sizeClass}"
+      transition:scale={{ start: 0.95, duration: 200 }}
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={title ? titleId : undefined}
+      {...rest}
+    >
       <div class="s-modal-header">
-        <h2 class="s-modal-title">{title}</h2>
+        <h2 id={titleId} class="s-modal-title">{title}</h2>
         <button type="button" class="s-modal-close" onclick={handleClose} aria-label="Close"
           >&times;</button
         >

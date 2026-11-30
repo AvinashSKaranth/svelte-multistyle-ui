@@ -14,6 +14,7 @@ import { BarChart, DoughnutChart, LineChart, PieChart, PolarAreaChart, RadarChar
   let planB = $state("");
   let volume = $state(0);
   let startDate = $state("");
+  let uploadResume = $state([]);
   let buttongroup = $state("");
   let rating = $state(0);
   let tabs = $state(0);
@@ -87,7 +88,7 @@ import { BarChart, DoughnutChart, LineChart, PieChart, PolarAreaChart, RadarChar
 </Card>
 <Card>
   <Row>
-    <FileUpload label="Upload resume" />
+    <FileUpload label="Upload resume" bind:files={uploadResume} />
   </Row>
 </Card>
 <Card>

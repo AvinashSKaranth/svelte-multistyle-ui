@@ -91,7 +91,11 @@
     bind:this={triggerEl}
     class="s-popover-trigger"
     onclick={toggle}
-    onkeydown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } }}
+    onkeydown={(e) => {
+      // A nested button/link handles its own Enter/Space (native click bubbles to onclick).
+      if (e.target !== e.currentTarget) return;
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+    }}
     role="button"
     tabindex="0"
     aria-haspopup="dialog"

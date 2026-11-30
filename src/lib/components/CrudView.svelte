@@ -13,6 +13,7 @@
   import { portal } from "../actions/portal.js";
   import { dialog } from "../actions/dialog.js";
   import { fade, scale } from "svelte/transition";
+  import { onMount } from "svelte";
 
   /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
 
@@ -471,6 +472,22 @@
     mode = "list";
   }
 
+  // Escape / backdrop / close button on the drawer or modal: don't silently
+  // drop unsaved edits. The explicit Cancel button still discards directly.
+  function handleOverlayDismiss() {
+    if (saving) return;
+    if (mode === "edit" && isDirty() && typeof window !== "undefined" &&
+        !window.confirm("Discard unsaved changes?")) return;
+    handleCancelDraft();
+  }
+
+  function closeDeleteModal() {
+    if (deleting) return;
+    deleteModalOpen = false;
+    itemToDelete = null;
+    deleteError = "";
+  }
+
   function handleArchiveItem(item) {
     openMenuIndex = null;
     onarchive?.(item);
@@ -663,6 +680,12 @@
     currentPage = 1;
     notifyParamsChange();
   }
+
+  // Server-side tables start empty: request the first page explicitly, keeping
+  // any page the consumer supplied (FilterBar only reports user changes).
+  onMount(() => {
+    if (serverSide) notifyParamsChange();
+  });
 
   function renderCellValue(item, col) {
     const val = item[col.key];
@@ -887,21 +910,12 @@
             <div class="s-crud-child-view">
               <div class="s-crud-child-header">
                 <span class="text-sm font-semibold">{activeChild?.label || activeChild?.name} ({childItems?.length || 0})</span>
-                {#if activeChild?.allowAdd !== false}
+                {#if activeChild?.onadd && activeChild.allowAdd !== false}
                   <button
                     type="button"
                     class="s-crud-icon-btn primary"
                     title={`Add ${activeChild?.label || 'Item'}`}
-                    onclick={() => {
-                      if (activeChild?.onadd) {
-                        activeChild.onadd(activeItem);
-                      } else if (activeItem) {
-                        const newChild = {};
-                        for (const cCol of childCols) newChild[cCol.key] = "";
-                        if (!activeItem[activeChild.name]) activeItem[activeChild.name] = [];
-                        activeItem[activeChild.name] = [...activeItem[activeChild.name], newChild];
-                      }
-                    }}
+                    onclick={() => activeChild.onadd(activeItem)}
                   >
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                       <line x1="12" y1="5" x2="12" y2="19"></line>
@@ -1519,10 +1533,9 @@
     <Drawer
       {style}
       {theme}
-      open={true}
+      bind:open={() => true, (v) => { if (!v) handleOverlayDismiss(); }}
       position="right"
       title={mode === "edit" ? (isNewItem ? `New ${title.replace(/s$/, '')}` : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${title.replace(/s$/, '')}`)) : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${title.replace(/s$/, '')}`)}
-      onclose={handleCancelDraft}
     >
       {@render overlayDetailBody()}
     </Drawer>
@@ -1530,9 +1543,8 @@
     <Modal
       {style}
       {theme}
-      open={true}
+      bind:open={() => true, (v) => { if (!v) handleOverlayDismiss(); }}
       title={mode === "edit" ? (isNewItem ? `New ${title.replace(/s$/, '')}` : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${title.replace(/s$/, '')}`)) : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${title.replace(/s$/, '')}`)}
-      onclose={handleCancelDraft}
     >
       {@render overlayDetailBody()}
     </Modal>
@@ -1542,7 +1554,7 @@
   {#if deleteModalOpen}
     <div
       use:portal
-      use:dialog={{ onclose: () => { deleteModalOpen = false; itemToDelete = null; deleteError = ""; } }}
+      use:dialog={{ onclose: closeDeleteModal }}
       class={cn("s-crud-modal-overlay", styleClass, themeClass)}
       transition:fade={{ duration: 150 }}
       role="dialog"
@@ -1588,7 +1600,7 @@
               type="button"
               class="s-crud-btn-cancel"
               disabled={deleting}
-              onclick={() => { deleteModalOpen = false; itemToDelete = null; deleteError = ""; }}
+              onclick={closeDeleteModal}
             >Cancel</button>
             <button
               type="button"
