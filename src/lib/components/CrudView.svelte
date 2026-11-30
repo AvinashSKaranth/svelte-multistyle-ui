@@ -6,7 +6,7 @@
   import Select from "./Select.svelte";
   import Drawer from "./Drawer.svelte";
   import Modal from "./Modal.svelte";
-  import { getMultistyleDefaults  } from "../config.js";
+  import { getMultistyleDefaults, iconClass as defaultIconClass } from "../config.js";
   import { cn } from "../utils/cn.js";
   import { filterItems } from "../utils/filter.js";
   import { normalizeDiscovery } from "../utils/dbmr.js";
@@ -37,7 +37,13 @@
     conjunction = $bindable("and"),
     views = $bindable([]),
     activeView = $bindable(null),
+    showHeader = true,
+    showCountBadge = true,
     showFilterBar = true,
+    showSearch = true,
+    enableSavedViews = true,
+    allowAddView = true,
+    searchKeys = [],
     selectable = true,
     selected = $bindable([]),
     pagination = true,
@@ -50,10 +56,15 @@
     loading = false,
     serverSide = false,
     detailMode = "page", // "page" | "drawer" | "modal"
+    drawerPosition = "right",
+    modalSize = "medium",
     mode = $bindable("list"), // "list" | "view" | "edit"
     activeItem = $bindable(null),
     // Row Actions (... menu)
-    actions = null, // Array of { label, action, onclick, icon, danger }
+    iconClass: iconClassProp = undefined,
+    icons = {},
+    labels = {},
+    actions = null, // Array or (row) => Array of { label, action, onclick, icon, danger, disabled, visible }
     allowCreate = true,
     createLabel = "+ New Item",
     allowView = true,
@@ -112,6 +123,56 @@
   const theme = $derived(themeProp ?? _cfg.theme);
   const styleClass = $derived(`s-crud-view-${style}`);
   const themeClass = $derived(`theme-${theme}`);
+  const iconClassName = $derived(iconClassProp ?? defaultIconClass);
+
+  const DEFAULT_ICONS = {
+    add: "add",
+    export: "download",
+    import: "upload",
+    back: "arrow_back",
+    save: "check",
+    edit: "edit",
+    view: "visibility",
+    child: "tab",
+    archive: "archive",
+    delete: "delete",
+    more: "more_vert",
+    empty: "search_off",
+    warning: "warning",
+    details: "description",
+    childTab: "menu_book",
+    sortAsc: "arrow_upward",
+    sortDesc: "arrow_downward",
+    prev: "chevron_left",
+    next: "chevron_right"
+  };
+  const resolvedIcons = $derived({ ...DEFAULT_ICONS, ...(icons || {}) });
+
+  const DEFAULT_LABELS = {
+    edit: "Edit",
+    view: "View Details",
+    archive: "Archive",
+    delete: "Delete",
+    add: "Add New",
+    export: "Export",
+    import: "Import",
+    back: "Back",
+    save: "Save Changes",
+    saving: "Saving...",
+    cancel: "Cancel",
+    deleteSelected: "Delete Selected",
+    deselectAll: "Deselect all",
+    emptyTitle: "No items found",
+    emptyDesc: "",
+    emptyFilteredDesc: "No results match your active filters or search. Try clearing filters to see more results.",
+    loading: "Loading...",
+    rows: "Rows:",
+    unsavedChanges: "Unsaved changes",
+    actions: "Actions",
+    previousPage: "Previous page",
+    nextPage: "Next page"
+  };
+  const resolvedLabels = $derived({ ...DEFAULT_LABELS, ...(labels || {}) });
 
   // Resolve dataset (accepts data or items prop)
   const rawDataset = $derived(data ?? items ?? []);
@@ -169,26 +230,32 @@
       "name"
   );
 
-  // Auto-infer filter fields if not passed (merges discovery metadata when provided)
+  // Auto-infer filter fields if not passed (excludes filterable: false)
   const effectiveFilterFields = $derived.by(() => {
-    if (filterFields && filterFields.length > 0) return filterFields;
+    if (filterFields && filterFields.length > 0) {
+      return filterFields.filter((fld) => fld && fld.filterable !== false);
+    }
     if (discoveredFields.length > 0 && (!columns || columns.length === 0)) {
-      return discoveredFields;
+      return discoveredFields.filter((fld) => fld && fld.filterable !== false);
     }
     const discMap = new Map(discoveredFields.map((d) => [d.key, d]));
-    return effectiveColumns.map((col) => {
-      const disc = discMap.get(col.key);
-      return {
-        key: col.key,
-        label: col.label || disc?.label || col.key,
-        type: disc?.type || (col.type === "badge" ? "select" : col.type || "text"),
-        options: col.options ?? disc?.options,
-        mode: col.mode ?? disc?.mode,
-        minSearchChars: col.minSearchChars ?? disc?.minSearchChars,
-        onsearch: col.onsearch ?? disc?.onsearch
-      };
-    });
+    return effectiveColumns
+      .filter((col) => col && col.filterable !== false)
+      .map((col) => {
+        const disc = discMap.get(col.key);
+        return {
+          key: col.key,
+          label: col.label || disc?.label || col.key,
+          type: disc?.type || (col.type === "badge" ? "select" : col.type || "text"),
+          options: col.options ?? disc?.options,
+          mode: col.mode ?? disc?.mode,
+          minSearchChars: col.minSearchChars ?? disc?.minSearchChars,
+          onsearch: col.onsearch ?? disc?.onsearch
+        };
+      });
   });
+
+  const hasFilterableFields = $derived(effectiveFilterFields.length > 0);
 
   // Scaffolding Tab State
   let activeDetailTab = $state(activeTab || "details");
@@ -206,34 +273,38 @@
         : []
   );
 
-  // Effective Row Actions inside 3-dots Menu
-  const effectiveRowActions = $derived(
-    actions && actions.length > 0
-      ? actions
-      : [
-          ...(allowEdit ? [{ label: "Edit", action: "edit", icon: "✏️" }] : []),
-          ...(allowView ? [{ label: "View Details", action: "view", icon: "👁" }] : []),
-          ...(effectiveChildResources.length > 0
-            ? effectiveChildResources.map((c) => ({
-                label: c.label || c.name,
-                action: "child",
-                icon: "📑",
-                child: c
-              }))
-            : []),
-          ...(allowArchive ? [{ label: "Archive", action: "archive", icon: "📦" }] : []),
-          ...(allowDelete ? [{ label: "Delete", action: "delete", icon: "🗑", danger: true }] : [])
-        ]
-  );
+  // Effective Row Actions inside 3-dots Menu (Material icons by default, fully customizable)
+  const defaultRowActions = $derived([
+    ...(allowEdit ? [{ label: resolvedLabels.edit, action: "edit", icon: resolvedIcons.edit }] : []),
+    ...(allowView ? [{ label: resolvedLabels.view, action: "view", icon: resolvedIcons.view }] : []),
+    ...(effectiveChildResources.length > 0
+      ? effectiveChildResources.map((c) => ({
+          label: c.label || c.name,
+          action: "child",
+          icon: c.icon || resolvedIcons.child,
+          child: c
+        }))
+      : []),
+    ...(allowArchive ? [{ label: resolvedLabels.archive, action: "archive", icon: resolvedIcons.archive }] : []),
+    ...(allowDelete ? [{ label: resolvedLabels.delete, action: "delete", icon: resolvedIcons.delete, danger: true }] : [])
+  ]);
 
-  // Filter items (client-side if not serverSide)
+  function getRowActions(row) {
+    const list = typeof actions === "function"
+      ? actions(row)
+      : (actions && actions.length > 0 ? actions : defaultRowActions);
+    return (list || []).filter((a) => a && a.visible !== false);
+  }
+
+  // Filter items (skipped when serverSide or when there are no filterable columns)
   const filteredDataset = $derived(
-    serverSide
+    serverSide || !hasFilterableFields
       ? rawDataset
       : filterItems(rawDataset, {
           filters,
           conjunction,
           search,
+          searchKeys,
           fields: effectiveFilterFields
         })
   );
@@ -724,6 +795,19 @@
   class={cn("s-crud-view", styleClass, themeClass, className)}
   {...rest}
 >
+  {#snippet renderIcon(iconVal, px = 16)}
+    {#if iconVal}
+      {#if typeof iconVal === "string"}
+        {#if iconVal.trim().startsWith("<")}
+          {@html iconVal}
+        {:else if /^[a-z0-9_]+$/i.test(iconVal.trim())}
+          <span class={iconClassName} style="font-size: {px}px; line-height: 1;" aria-hidden="true">{iconVal.trim()}</span>
+        {:else}
+          <span aria-hidden="true">{iconVal}</span>
+        {/if}
+      {/if}
+    {/if}
+  {/snippet}
   <!-- SCAFFOLDING BREADCRUMBS BAR (e.g. Books > The Hobbit > Chapters) -->
   {#if breadcrumbs && breadcrumbs.length > 0}
     <nav class="s-crud-breadcrumbs" aria-label="Scaffolding Breadcrumb">
@@ -756,11 +840,8 @@
             class="s-crud-back-btn"
             onclick={handleCancelDraft}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-            Back
+            {@render renderIcon(resolvedIcons.back, 16)}
+            {resolvedLabels.back}
           </button>
 
           <h2 class="s-crud-title">
@@ -768,7 +849,7 @@
           </h2>
 
           {#if isDirty()}
-            <span class="s-crud-dirty-badge">● Unsaved changes</span>
+            <span class="s-crud-dirty-badge">● {resolvedLabels.unsavedChanges}</span>
           {/if}
         </div>
 
@@ -778,17 +859,15 @@
               type="button"
               class="s-crud-btn-cancel"
               onclick={handleCancelDraft}
-            >Cancel</button>
+            >{resolvedLabels.cancel}</button>
             <button
               type="button"
               class="s-crud-save-btn"
               disabled={!isDirty() || saving}
               onclick={handleSaveDraft}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-              {saving ? "Saving..." : "Save Changes"}
+              {@render renderIcon(resolvedIcons.save, 16)}
+              {saving ? resolvedLabels.saving : resolvedLabels.save}
             </button>
           </div>
         {/if}
@@ -815,12 +894,7 @@
                 class:active={activeDetailTab === "details"}
                 onclick={() => (activeDetailTab = "details")}
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                  <polyline points="14 2 14 8 20 8"></polyline>
-                  <line x1="16" y1="13" x2="8" y2="13"></line>
-                  <line x1="16" y1="17" x2="8" y2="17"></line>
-                </svg>
+                {@render renderIcon(resolvedIcons.details, 15)}
                 <span>{title.replace(/s$/, '')} Details</span>
               </button>
 
@@ -834,10 +908,7 @@
                   class:active={activeDetailTab === child.name}
                   onclick={() => handleSelectChildTab(child)}
                 >
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
-                    <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
-                  </svg>
+                  {@render renderIcon(child.icon || resolvedIcons.childTab, 15)}
                   <span>{child.label || child.name}</span>
                   {#if count !== null && count !== undefined}
                     <span class="s-crud-tab-count">{count}</span>
@@ -850,7 +921,7 @@
           <!-- TAB CONTENT: DETAILS (Input, Textarea, Select form) -->
           {#if activeDetailTab === "details" || isNewItem}
             <div class="s-crud-form-grid">
-              {#each effectiveColumns as col}
+              {#each effectiveColumns.filter((c) => !c.hiddenInForm) as col}
                 <div class="s-crud-form-field">
                   {#if (col.type === "select" || col.type === "badge" || Array.isArray(col.options)) && col.options}
                     <Select
@@ -917,10 +988,7 @@
                     title={`Add ${activeChild?.label || 'Item'}`}
                     onclick={() => activeChild.onadd(activeItem)}
                   >
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                      <line x1="12" y1="5" x2="12" y2="19"></line>
-                      <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
+                    {@render renderIcon(resolvedIcons.add, 16)}
                   </button>
                 {/if}
               </div>
@@ -965,11 +1033,8 @@
             class="s-crud-back-btn"
             onclick={() => (mode = "list")}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-            Back
+            {@render renderIcon(resolvedIcons.back, 16)}
+            {resolvedLabels.back}
           </button>
 
           <h2 class="s-crud-title">
@@ -1075,12 +1140,14 @@
     <!-- HEADER -->
     {#if headerSnippet}
       {@render headerSnippet()}
-    {:else}
+    {:else if showHeader}
       <div class="s-crud-header">
         <div class="s-crud-title-group">
           <div class="s-crud-title-row">
             <h1 class="s-crud-title">{title}</h1>
-            <span class="s-crud-count-badge">{totalItems}</span>
+            {#if showCountBadge}
+              <span class="s-crud-count-badge">{totalItems}</span>
+            {/if}
           </div>
           {#if subtitle}
             <p class="s-crud-subtitle">{subtitle}</p>
@@ -1102,14 +1169,11 @@
           <button
             type="button"
             class="s-crud-icon-btn primary"
-            title="Add New"
-            aria-label="Add New"
+            title={resolvedLabels.add}
+            aria-label={resolvedLabels.add}
             onclick={handleAddClick}
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
+            {@render renderIcon(resolvedIcons.add, 16)}
           </button>
         {/if}
 
@@ -1117,15 +1181,11 @@
           <button
             type="button"
             class="s-crud-icon-btn"
-            title="Export"
-            aria-label="Export"
+            title={resolvedLabels.export}
+            aria-label={resolvedLabels.export}
             onclick={handleExportClick}
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="7 10 12 15 17 10"></polyline>
-              <line x1="12" y1="15" x2="12" y2="3"></line>
-            </svg>
+            {@render renderIcon(resolvedIcons.export, 16)}
           </button>
         {/if}
 
@@ -1133,31 +1193,26 @@
           <button
             type="button"
             class="s-crud-icon-btn"
-            title="Import"
-            aria-label="Import"
+            title={resolvedLabels.import}
+            aria-label={resolvedLabels.import}
             onclick={handleImportClick}
           >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="17 8 12 3 7 8"></polyline>
-              <line x1="12" y1="3" x2="12" y2="15"></line>
-            </svg>
+            {@render renderIcon(resolvedIcons.import, 16)}
           </button>
         {/if}
 
         {#if globalActions && Array.isArray(globalActions)}
-          {#each globalActions as gAct}
+          {#each globalActions.filter((g) => g && g.visible !== false) as gAct}
             <button
               type="button"
               class="s-crud-icon-btn"
               class:primary={gAct.primary}
+              disabled={gAct.disabled}
               title={gAct.title || gAct.label}
               aria-label={gAct.title || gAct.label}
               onclick={gAct.onclick}
             >
-              {#if gAct.icon}
-                {@html typeof gAct.icon === "string" ? gAct.icon : ""}
-              {/if}
+              {@render renderIcon(gAct.icon, 16)}
             </button>
           {/each}
         {/if}
@@ -1166,7 +1221,7 @@
 
     {#if filtersSnippet}
       {@render filtersSnippet()}
-    {:else if showFilterBar}
+    {:else if showFilterBar && hasFilterableFields}
       <div class="s-crud-filter-area">
         <FilterBar
           {style}
@@ -1175,6 +1230,9 @@
           {discovery}
           bind:filters
           bind:search
+          {showSearch}
+          {enableSavedViews}
+          {allowAddView}
           {searchPlaceholder}
           bind:conjunction
           bind:views
@@ -1185,6 +1243,10 @@
           actions={filterActions}
           onfilter={handleFilterChange}
         />
+      </div>
+    {:else if (allowAdd && allowCreate) || allowExport || allowImport || (globalActions && globalActions.length > 0)}
+      <div class="s-crud-filter-area" style="display: flex; justify-content: flex-end;">
+        {@render filterActions()}
       </div>
     {/if}
 
@@ -1210,11 +1272,8 @@
                 class="s-crud-bulk-delete-btn"
                 onclick={promptBulkDelete}
               >
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="3 6 5 6 21 6"></polyline>
-                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                </svg>
-                Delete Selected
+                {@render renderIcon(resolvedIcons.delete, 15)}
+                {resolvedLabels.deleteSelected}
               </button>
             {/if}
           </div>
@@ -1255,7 +1314,7 @@
                   <span>{col.label || col.key}</span>
                   {#if col.sortable !== false && sortKey === col.key}
                     <span class="s-crud-sort-icon">
-                      {sortDirection === 'asc' ? '▲' : '▼'}
+                      {@render renderIcon(sortDirection === 'asc' ? resolvedIcons.sortAsc : resolvedIcons.sortDesc, 14)}
                     </span>
                   {/if}
                 </th>
@@ -1275,11 +1334,7 @@
                   {:else}
                     <div class="s-crud-empty">
                       <div class="s-crud-empty-icon">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                          <circle cx="11" cy="11" r="8"></circle>
-                          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                          <line x1="8" y1="11" x2="14" y2="11"></line>
-                        </svg>
+                        {@render renderIcon(resolvedIcons.empty, 24)}
                       </div>
                       <h4 class="s-crud-empty-title">No items found</h4>
                       <p class="s-crud-empty-desc">
@@ -1349,10 +1404,10 @@
                           e.stopPropagation();
                           openMenuIndex = openMenuIndex === idx ? null : idx;
                         }}
-                        aria-label="Item actions"
-                        title="Actions"
+                        aria-label={resolvedLabels.actions}
+                        title={resolvedLabels.actions}
                       >
-                        &#8942;
+                        {@render renderIcon(resolvedIcons.more, 18)}
                       </button>
 
                       {#if openMenuIndex === idx}
@@ -1360,20 +1415,17 @@
                           {#if rowActionsSnippet}
                             {@render rowActionsSnippet({ item: row, view: () => handleView(row), edit: () => handleEdit(row), archive: () => handleArchiveItem(row), remove: () => promptDelete(row) })}
                           {:else}
-                            {#each effectiveRowActions as act}
+                            {#each getRowActions(row) as act}
                               <button
                                 type="button"
                                 class="s-crud-menu-item"
                                 class:danger={act.danger}
+                                disabled={act.disabled}
                                 onclick={() => handleExecuteRowAction(act, row)}
                               >
                                 {#if act.icon}
                                   <span class="s-crud-menu-icon">
-                                    {#if typeof act.icon === "string" && act.icon.length <= 4}
-                                      {act.icon}
-                                    {:else if typeof act.icon === "string"}
-                                      {@html act.icon}
-                                    {/if}
+                                    {@render renderIcon(act.icon, 16)}
                                   </span>
                                 {/if}
                                 <span>{act.label}</span>
@@ -1422,8 +1474,8 @@
               class="s-crud-page-btn"
               disabled={currentPage <= 1}
               onclick={() => { currentPage--; notifyParamsChange(); }}
-              aria-label="Previous page"
-            >&laquo;</button>
+              aria-label={resolvedLabels.previousPage}
+            >{@render renderIcon(resolvedIcons.prev, 16)}</button>
 
             {#if hasKnownTotal}
               {#each visiblePages as p}
@@ -1447,8 +1499,8 @@
               class="s-crud-page-btn"
               disabled={hasKnownTotal ? currentPage >= totalPages : currentPaginatedList.length < perPage}
               onclick={() => { currentPage++; notifyParamsChange(); }}
-              aria-label="Next page"
-            >&raquo;</button>
+              aria-label={resolvedLabels.nextPage}
+            >{@render renderIcon(resolvedIcons.next, 16)}</button>
           </div>
         </div>
       {/if}
@@ -1534,7 +1586,7 @@
       {style}
       {theme}
       bind:open={() => true, (v) => { if (!v) handleOverlayDismiss(); }}
-      position="right"
+      position={drawerPosition}
       title={mode === "edit" ? (isNewItem ? `New ${title.replace(/s$/, '')}` : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${title.replace(/s$/, '')}`)) : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${title.replace(/s$/, '')}`)}
     >
       {@render overlayDetailBody()}
@@ -1543,6 +1595,7 @@
     <Modal
       {style}
       {theme}
+      size={modalSize}
       bind:open={() => true, (v) => { if (!v) handleOverlayDismiss(); }}
       title={mode === "edit" ? (isNewItem ? `New ${title.replace(/s$/, '')}` : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${title.replace(/s$/, '')}`)) : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${title.replace(/s$/, '')}`)}
     >
@@ -1576,11 +1629,7 @@
         {:else}
           <div class="s-crud-modal-icon-title">
             <div class="s-crud-modal-warning-icon">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"></circle>
-                <line x1="12" y1="8" x2="12" y2="12"></line>
-                <line x1="12" y1="16" x2="12.01" y2="16"></line>
-              </svg>
+              {@render renderIcon(resolvedIcons.warning, 22)}
             </div>
             <h3 id={deleteTitleId} class="s-crud-modal-title">
               {isBulkDelete ? `Delete ${selected.length} items` : deleteConfirmTitle}
