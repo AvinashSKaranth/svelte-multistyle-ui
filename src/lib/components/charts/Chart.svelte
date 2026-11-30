@@ -4,7 +4,7 @@
   import "./chart-styles.css";
   import { getMultistyleDefaults  } from "../../config.js";
   import { cn } from "../../utils/cn.js";
-  import { buildData, buildOptions, readTokens } from "./chart-config.js";
+  import { buildData, buildOptions, countSeries, readTokens } from "./chart-config.js";
 
   /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
 
@@ -107,7 +107,7 @@
     return { data: d, series: s, labels: l };
   });
 
-  const seriesCount = $derived(normalized.series ? normalized.series.length : (normalized.data ? 1 : 0));
+  const seriesCount = $derived(countSeries(normalized));
 
   // Shape version — changes only when chart structure changes
   const shapeKey = $derived(`${type}-${style}-${theme}`);
@@ -139,13 +139,6 @@
     const snapData = $state.snapshot(normalized.data);
     const snapSeries = $state.snapshot(normalized.series);
     const snapLabels = $state.snapshot(normalized.labels);
-    const toPlain = (v) => {
-      if (v === null || typeof v !== "object") return v;
-      if (Array.isArray(v)) return v.map(toPlain);
-      const out = {};
-      for (const k of Object.keys(v)) out[k] = toPlain(v[k]);
-      return out;
-    };
     const snapOptions = toPlain(options);
 
     // Check if a chart already exists on this canvas
@@ -226,13 +219,32 @@
         labels: $state.snapshot(normalized.labels),
       }, tokens);
       existing.options = buildOptions(type, style, tokens, {
-        title, legend, animated, userOptions: options, seriesCount, xAxisLabel, yAxisLabel,
+        title, legend, animated, userOptions: toPlain(options), seriesCount, xAxisLabel, yAxisLabel,
       });
       existing.update("none");
     });
     observer.observe(root, { attributes: true, attributeFilter: ["class"] });
     return () => observer.disconnect();
   });
+
+  // Strip $state proxies from user options. Only arrays and plain objects are
+  // copied; functions and class instances (gradients, plugins) pass through.
+  function toPlain(v, seen = new WeakMap()) {
+    if (v === null || typeof v !== "object") return v;
+    if (seen.has(v)) return seen.get(v);
+    if (Array.isArray(v)) {
+      const arr = [];
+      seen.set(v, arr);
+      for (const item of v) arr.push(toPlain(item, seen));
+      return arr;
+    }
+    const proto = Object.getPrototypeOf(v);
+    if (proto !== Object.prototype && proto !== null) return v;
+    const out = {};
+    seen.set(v, out);
+    for (const k of Object.keys(v)) out[k] = toPlain(v[k], seen);
+    return out;
+  }
 
   function downloadChart() {
     if (!canvasEl) return;
@@ -250,6 +262,7 @@
   style="height:{heightStyle}"
   {...rest}
 >
+  <!-- svelte-ignore a11y_no_interactive_element_to_noninteractive_role -->
   <canvas
     bind:this={canvasEl}
     role="img"

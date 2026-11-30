@@ -22,6 +22,7 @@
     helperText = "",
     error = "",
     oninput: oninputProp,
+    "aria-describedby": ariaDescribedBy,
     class: className = "",
     ...rest
   } = $props();
@@ -43,6 +44,7 @@
   const themeClass = $derived(`theme-${theme}`);
   const uid = $props.id();
   const internalId = `textarea-${uid}`;
+  const feedbackId = `textarea-${uid}-desc`;
 
   // Floating label (animates inside the field) — Material / Material 3 only.
   // Every other style renders a static label above the field.
@@ -92,6 +94,7 @@
     {rows}
     {maxlength}
     aria-invalid={error ? true : undefined}
+    aria-describedby={[ariaDescribedBy, error || helperText ? feedbackId : null].filter(Boolean).join(" ") || undefined}
     id={id || internalId}
     oninput={handleInput}
     onfocus={() => (focused = true)}
@@ -102,8 +105,8 @@
     <span class="s-textarea-counter">{charCount}/{maxlength}</span>
   {/if}
   {#if error}
-    <span class="s-field-error" style="display:block;font-size:12px;color:var(--t-error,#ef4444);margin-top:4px;">{error}</span>
+    <span id={feedbackId} class="s-field-error" style="display:block;font-size:12px;color:var(--t-error,#ef4444);margin-top:4px;">{error}</span>
   {:else if helperText}
-    <span class="s-field-helper" style="display:block;font-size:12px;color:var(--t-text-hint);margin-top:4px;">{helperText}</span>
+    <span id={feedbackId} class="s-field-helper" style="display:block;font-size:12px;color:var(--t-text-hint);margin-top:4px;">{helperText}</span>
   {/if}
 </div>

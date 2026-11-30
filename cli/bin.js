@@ -47,9 +47,10 @@ Subcommands:
 Options:
   --input <path>      YAML source file (required)
   --output <path>     Output .svelte path (required unless --dry-run prints to stdout)
-  --style <name>      Override YAML style (material, fluent, brutalist, ...)
-  --theme <name>      Override YAML theme (default, ocean, ...)
-  --mode <mode>       Override YAML mode: system | light | dark
+  --style, --theme, --mode
+                      Accepted for compatibility but not written into the page:
+                      style, theme and mode come from initMultistyleUI() in the
+                      app layout.
   --dry-run           Print generated Svelte to stdout, do not write a file
   --watch, -w         Re-generate when the input YAML changes
   --help, -h          Show this help

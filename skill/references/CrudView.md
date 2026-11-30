@@ -19,7 +19,7 @@ Full CRUD list, filter, sort, pagination, bulk-actions, detail/edit view, and hi
 | `filters` | array (bindable) | `[]` | active filter rules |
 | `search` | string (bindable) | `""` | quick search string |
 | `conjunction` | string (bindable) | `"and"` | `"and"` \| `"or"` |
-| `serverSide` | boolean | `false` | disables client-side filter/sort/slice |
+| `serverSide` | boolean | `false` | disables client-side filter/sort/slice; `onchange` fires once on mount to request the first page |
 | `totalCount` | number \| null | `null` | server total match count for pagination when `serverSide` is true |
 | `currentPage` | number (bindable) | `1` | 1-based page index |
 | `perPage` | number (bindable) | `10` | rows per page |
@@ -37,6 +37,7 @@ Full CRUD list, filter, sort, pagination, bulk-actions, detail/edit view, and hi
 | `onsave` | function | — | `async (draft, initial, { isNew }) => savedRecord \| false \| void` (throws to show error) |
 | `ondelete` / `onbulkdelete` | function | — | `async (item \| items) => false \| void` (throws to show error) |
 | `onexport` / `onimport` / `onarchive` / `oncreate` / `onview` / `onedit` | function | — | action callbacks |
+| `children[].onadd` | function | — | `(parentItem) => void`; the child tab shows its Add button only when this is set |
 | `filterBar` | snippet | — | custom filter bar snippet (replaces default `FilterBar`) |
 
 ## dbmr & Custom Backend Helpers

@@ -18,7 +18,7 @@ import {
 import { generateThemeCss, resolveLight, resolveDark } from "../../src/lib/themes/generator.js";
 import { themes } from "../../src/lib/themes/presets.js";
 import { sanitizeURL, isAllowedEmbedURL } from "../../src/lib/components/text-editor-core/sanitizer.js";
-import { buildData } from "../../src/lib/components/charts/chart-config.js";
+import { buildData, buildOptions, countSeries } from "../../src/lib/components/charts/chart-config.js";
 import { registry } from "../../cli/registry.js";
 import { validate } from "../../cli/schema.js";
 import { emitPage } from "../../cli/emit.js";
@@ -174,5 +174,33 @@ describe("CLI registry & schema/emit", () => {
     assert.ok(bad.errors.length > 0);
     const out = emitPage({ body: [{ component: "Button", props: { label: 'Hi "x" {y}' } }] }, { style: "material", theme: "default", mode: "light" });
     assert.ok(out.includes('label={"Hi \\"x\\" {y}"}'));
+  });
+
+  it("imports each component from an entry point that exports it", () => {
+    const out = emitPage(
+      { body: [{ component: "Button" }, { component: "BarChart" }, { component: "MermaidChart" }] },
+      { style: "material", theme: "default", mode: "light" }
+    );
+    assert.ok(out.includes('import { Button } from "svelte-multistyle-ui";'));
+    assert.ok(out.includes('import { BarChart } from "svelte-multistyle-ui/charts";'));
+    assert.ok(out.includes('import MermaidChart from "svelte-multistyle-ui/charts/MermaidChart.svelte";'));
+  });
+});
+
+describe("review regressions", () => {
+  it("counts native datasets so the auto legend shows", () => {
+    assert.equal(countSeries({ data: { labels: ["A"], datasets: [{ data: [1] }, { data: [2] }] } }), 2);
+    assert.equal(countSeries({ data: [1, 2] }), 1);
+    assert.equal(countSeries({ series: [{}, {}, {}] }), 3);
+    const opts = buildOptions("bar", "material", {}, { legend: "auto", seriesCount: 2 });
+    assert.equal(opts.plugins.legend.display, true);
+  });
+
+  it("gives darkened presets a readable dark-mode foreground", () => {
+    const dark = resolveDark(themes.ocean);
+    assert.equal(dark["--t-primary"], "#0ea5e9");
+    assert.equal(dark["--t-text-primary"], "#0ea5e9");
+    assert.equal(resolveLight(themes.ocean)["--t-primary"], "#0369a1");
+    assert.equal(resolveDark(themes.default)["--t-primary"], undefined);
   });
 });

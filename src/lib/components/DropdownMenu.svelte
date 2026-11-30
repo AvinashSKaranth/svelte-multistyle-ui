@@ -114,6 +114,7 @@
         opacity: 0
       }}
       role="menu"
+      tabindex="-1"
       onkeydown={handleMenuKeydown}
     >
       {#each items as item}

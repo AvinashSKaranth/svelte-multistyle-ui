@@ -8,6 +8,7 @@ import { getContext, setContext } from "svelte";
 import { styleFonts } from "./themes/fonts.js";
 
 const MULTISTYLE_CTX = Symbol("svelte-multistyle-ui");
+let initialized = false;
 
 /**
  * Shared reactive default style/theme/mode/font. Mutate properties (do not
@@ -32,7 +33,10 @@ export const iconClass = "material-symbols-outlined";
 if (typeof window !== "undefined") {
   defaults.systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
   const mq = window.matchMedia("(prefers-color-scheme: dark)");
-  mq.addEventListener("change", (e) => { defaults.systemDark = e.matches; });
+  mq.addEventListener("change", (e) => {
+    defaults.systemDark = e.matches;
+    if (initialized) applyModeToRoot(defaults.mode);
+  });
 }
 
 /**
@@ -71,7 +75,20 @@ function applyModeToRoot(mode) {
 }
 
 /**
+ * Resolve the active defaults: the per-request context during SSR, the shared
+ * reactive `defaults` object in the browser.
+ */
+export function getMultistyleDefaults() {
+  try {
+    return getContext(MULTISTYLE_CTX) || defaults;
+  } catch {
+    return defaults;
+  }
+}
+
+/**
  * Set the global default style, theme, mode and/or font for all components.
+ * Safe to call again at any time (event handler, effect) to switch at runtime.
  *
  * @param {Object} [options]
  * @param {string} [options.style="material"] - visual design system
@@ -82,43 +99,23 @@ function applyModeToRoot(mode) {
  *   carbon→IBM Plex Sans, …). A specific stack is applied as `--t-font` on
  *   <html> so every component inherits it.
  */
-export function getMultistyleDefaults() {
-  try {
-    return getContext(MULTISTYLE_CTX) || defaults;
-  } catch {
-    return defaults;
-  }
-}
-
 export function initMultistyleUI({ style = "material", theme = "default", mode = "system", font = "auto" } = {}) {
-  try {
-    const existing = getContext(MULTISTYLE_CTX);
-    if (existing) {
-      existing.style = style;
-      existing.theme = theme;
-      existing.mode = mode;
-      existing.font = font;
-    } else {
-      const ctx = $state({
-        style,
-        theme,
-        mode,
-        font,
-        systemDark: defaults.systemDark,
-      });
-      setContext(MULTISTYLE_CTX, ctx);
-    }
-  } catch {
-    // Called outside component initialization
-  }
-
-  if (typeof window !== "undefined") {
-    defaults.style = style;
-    defaults.theme = theme;
-    defaults.mode = mode;
-    defaults.font = font;
+  const isBrowser = typeof window !== "undefined";
+  if (isBrowser) {
+    // One app per page: the shared reactive object is the single source of truth,
+    // so later calls from handlers/effects reach every component.
+    Object.assign(defaults, { style, theme, mode, font });
+    initialized = true;
     applyFontToRoot(style, font);
     applyModeToRoot(mode);
   }
+  try {
+    // During component init, expose the config to descendants. On the server this
+    // is a per-request object (no cross-request leak, correct SSR markup).
+    const existing = getContext(MULTISTYLE_CTX);
+    if (existing) Object.assign(existing, { style, theme, mode, font });
+    else setContext(MULTISTYLE_CTX, isBrowser ? defaults : { style, theme, mode, font, systemDark: false });
+  } catch {
+    // Called outside component initialization — `defaults` is already updated.
+  }
 }
-

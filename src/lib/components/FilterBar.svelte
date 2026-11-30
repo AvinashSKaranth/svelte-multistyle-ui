@@ -123,40 +123,40 @@
     );
   }
 
-  function handleRemoteOptionSearch(rule, field, rawQuery) {
+  function handleRemoteOptionSearch(key, field, rawQuery) {
     const loader = field?.onsearch || onfiltersearch;
     if (!loader || !isFieldSearchable(field)) return;
 
     const minChars = field?.minSearchChars ?? 3;
     const query = String(rawQuery ?? "").trim();
-    const token = (remoteSearchTokens[rule.id] || 0) + 1;
-    remoteSearchTokens[rule.id] = token;
+    const token = (remoteSearchTokens[key] || 0) + 1;
+    remoteSearchTokens[key] = token;
 
-    if (remoteSearchTimers[rule.id]) {
-      clearTimeout(remoteSearchTimers[rule.id]);
+    if (remoteSearchTimers[key]) {
+      clearTimeout(remoteSearchTimers[key]);
     }
 
     if (query.length < minChars) {
-      remoteOptionsByRule = { ...remoteOptionsByRule, [rule.id]: [] };
-      remoteLoadingByRule = { ...remoteLoadingByRule, [rule.id]: false };
+      remoteOptionsByRule = { ...remoteOptionsByRule, [key]: [] };
+      remoteLoadingByRule = { ...remoteLoadingByRule, [key]: false };
       return;
     }
 
-    remoteLoadingByRule = { ...remoteLoadingByRule, [rule.id]: true };
-    remoteSearchTimers[rule.id] = setTimeout(async () => {
+    remoteLoadingByRule = { ...remoteLoadingByRule, [key]: true };
+    remoteSearchTimers[key] = setTimeout(async () => {
       try {
         const results = await loader(field.key, query, field);
-        if (remoteSearchTokens[rule.id] !== token) return;
+        if (remoteSearchTokens[key] !== token) return;
         remoteOptionsByRule = {
           ...remoteOptionsByRule,
-          [rule.id]: Array.isArray(results) ? results : []
+          [key]: Array.isArray(results) ? results : []
         };
       } catch {
-        if (remoteSearchTokens[rule.id] !== token) return;
-        remoteOptionsByRule = { ...remoteOptionsByRule, [rule.id]: [] };
+        if (remoteSearchTokens[key] !== token) return;
+        remoteOptionsByRule = { ...remoteOptionsByRule, [key]: [] };
       } finally {
-        if (remoteSearchTokens[rule.id] === token) {
-          remoteLoadingByRule = { ...remoteLoadingByRule, [rule.id]: false };
+        if (remoteSearchTokens[key] === token) {
+          remoteLoadingByRule = { ...remoteLoadingByRule, [key]: false };
         }
       }
     }, Math.min(debounceMs, 250));
@@ -203,7 +203,7 @@
   // Remove filter
   function removeFilter(filterKey, e) {
     if (e) e.stopPropagation();
-    filters = filters.filter((f, i) => (f.id ?? i) !== filterKey);
+    filters = filters.filter((f, i) => (f.id ?? `idx-${i}`) !== filterKey);
     if (editingFilterId === filterKey) {
       editingFilterId = null;
     }
@@ -570,7 +570,7 @@
   {#if filters.length > 0}
     <div class="s-filter-chips">
       {#each filters as rule, idx (rule.id ?? idx)}
-        {@const ruleKey = rule.id ?? idx}
+        {@const ruleKey = rule.id ?? `idx-${idx}`}
         {@const field = fieldMap.get(rule.field)}
         {@const type = field?.type || "text"}
         {@const isUnary = isUnaryOperator(rule.operator, type)}
@@ -706,14 +706,14 @@
                   {:else if isFieldSearchable(field) && (field?.onsearch || onfiltersearch)}
                     {@const minChars = field?.minSearchChars ?? 3}
                     {@const queryLen = String(rule.value ?? "").trim().length}
-                    {@const suggestions = remoteOptionsByRule[rule.id] || []}
-                    {@const isSearching = remoteLoadingByRule[rule.id]}
+                    {@const suggestions = remoteOptionsByRule[ruleKey] || []}
+                    {@const isSearching = remoteLoadingByRule[ruleKey]}
                     <input
                       type="text"
                       class="s-filter-editor-input"
                       placeholder={`Search (${minChars}+ chars)...`}
                       bind:value={rule.value}
-                      oninput={(e) => handleRemoteOptionSearch(rule, field, e.target.value)}
+                      oninput={(e) => handleRemoteOptionSearch(ruleKey, field, e.target.value)}
                     />
                     {#if queryLen < minChars}
                       <span class="s-filter-search-hint">Type at least {minChars} characters to search</span>
@@ -729,7 +729,7 @@
                             class="s-filter-suggestion-item"
                             onclick={() => {
                               rule.value = val;
-                              remoteOptionsByRule = { ...remoteOptionsByRule, [rule.id]: [] };
+                              remoteOptionsByRule = { ...remoteOptionsByRule, [ruleKey]: [] };
                             }}
                           >{lbl}</button>
                         {/each}

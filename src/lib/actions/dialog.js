@@ -7,6 +7,8 @@
  */
 let scrollLockCount = 0;
 let previousBodyOverflow = "";
+/** Open dialog nodes in mount order; the last one is topmost. */
+const openDialogs = [];
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -57,19 +59,19 @@ export function dialog(node, params = {}) {
     });
   }
 
-  let closed = false;
-  function triggerClose() {
-    if (closed) return;
-    closed = true;
-    currentParams.onclose?.();
-  }
+  openDialogs.push(node);
 
   function handleKeydown(e) {
+    // Only the topmost dialog handles keys (a picker inside a modal closes
+    // first). Svelte marks a node inert while its outro runs, so a closing
+    // dialog ignores further keys instead of firing onclose twice.
+    if (openDialogs[openDialogs.length - 1] !== node || node.inert) return;
+
     if (e.key === "Escape") {
       if (e.defaultPrevented) return;
       e.preventDefault();
       e.stopPropagation();
-      triggerClose();
+      currentParams.onclose?.();
       return;
     }
 
@@ -100,10 +102,11 @@ export function dialog(node, params = {}) {
   return {
     update(nextParams) {
       currentParams = nextParams || {};
-      closed = false;
     },
     destroy() {
       document.removeEventListener("keydown", handleKeydown);
+      const idx = openDialogs.indexOf(node);
+      if (idx !== -1) openDialogs.splice(idx, 1);
       if (shouldLock && typeof document !== "undefined") {
         scrollLockCount = Math.max(0, scrollLockCount - 1);
         if (scrollLockCount === 0) {

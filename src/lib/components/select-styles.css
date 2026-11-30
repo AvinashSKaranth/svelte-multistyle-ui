@@ -195,7 +195,8 @@
   color: var(--t-text);
   user-select: none;
 }
-.s-select-option:hover {
+.s-select-option:hover,
+.s-select-option.highlighted {
   background: color-mix(in srgb, var(--t-primary) 8%, var(--t-surface));
 }
 .s-select-option.selected {
@@ -564,7 +565,8 @@
 .s-select-dropdown.s-select-liquid-glass .s-select-option {
   color: #ffffff;
 }
-.s-select-dropdown.s-select-liquid-glass .s-select-option:hover {
+.s-select-dropdown.s-select-liquid-glass .s-select-option:hover,
+.s-select-dropdown.s-select-liquid-glass .s-select-option.highlighted {
   background: rgba(255,255,255,0.12);
 }
 .s-select-dropdown.s-select-liquid-glass .s-select-option.selected {

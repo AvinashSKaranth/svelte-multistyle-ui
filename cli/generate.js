@@ -89,6 +89,7 @@ const BIND_TYPE = {
   Popover: "bool",
   Rating: "number",
   FilterBar: "array",
+  FileUpload: "array",
   CrudView: "array",
   Toast: "array",
   GraphEditor: "graph",
@@ -396,13 +397,22 @@ function parseNodeLine(text, lineNo) {
 
 function buildAutoState(nodes, used = new Set()) {
   const state = [];
+  // Radios form one group when they share a `name`, or sit side by side unnamed.
+  const radioGroups = (used.radioGroups ??= new Map());
+  let siblingRadio = null;
   for (const node of nodes) {
     const entry = registry[node.component];
     if (entry?.bindable?.length) {
-      const name = makeStateName(node, entry, used);
-      used.add(name);
-      const type = BIND_TYPE[node.component] || "string";
-      state.push({ name, type, default: defaultValue(type) });
+      const radioName = node.component === "Radio" ? node.props?.name : undefined;
+      let name = node.component === "Radio" ? (radioName ? radioGroups.get(radioName) : siblingRadio) : null;
+      if (!name) {
+        name = makeStateName(node, entry, used);
+        used.add(name);
+        const type = BIND_TYPE[node.component] || "string";
+        state.push({ name, type, default: defaultValue(type) });
+        if (radioName) radioGroups.set(radioName, name);
+        else if (node.component === "Radio") siblingRadio = name;
+      }
       if (entry.primaryBindable) {
         node.bind = name;
       } else {
@@ -462,7 +472,7 @@ function defaultValue(type) {
     case "array":
       return [];
     case "graph":
-      return { nodes: [], edges: [] };
+      return { version: 1, title: "Untitled graph", nodes: [], edges: [] }; // same shape as createGraph(), so parseGraph() accepts it
     case "object":
       return {};
     default:

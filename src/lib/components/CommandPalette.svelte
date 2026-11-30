@@ -3,6 +3,7 @@
   import { getMultistyleDefaults  } from "../config.js";
   import { fade } from "svelte/transition";
   import { portal } from "../actions/portal.js";
+  import { dialog } from "../actions/dialog.js";
   import { cn } from "../utils/cn.js";
 
   /** @type {{ style?: string, theme?: string, class?: string, [key: string]: any }} */
@@ -58,7 +59,7 @@
     if (!search.trim()) return groups;
     const result = [];
     for (const group of groups) {
-      const filtered = group.items.filter(
+      const filtered = (group.items || []).filter(
         item => item.label?.toLowerCase().includes(search.toLowerCase()) ||
                  item.searchTerms?.some(t => t.toLowerCase().includes(search.toLowerCase()))
       );
@@ -95,11 +96,11 @@
 
   function handleKeydown(e) {
     if (e.key === "Escape") {
+      // First Escape clears the search; the dialog action closes on the next one.
       if (search) {
+        e.preventDefault();
         search = "";
         activeIndex = -1;
-      } else {
-        handleClose();
       }
       return;
     }
@@ -148,7 +149,7 @@
     if (!shortcut) return;
     const handler = (e) => {
       if (e.defaultPrevented) return;
-      if ((e.metaKey || e.ctrlKey) && e.key === "k") {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         open = !open;
       }
@@ -161,6 +162,7 @@
 {#if open}
   <div
     use:portal
+    use:dialog={{ onclose: handleClose }}
     class={cn("s-cmdk-overlay", className)}
     transition:fade={{ duration: 150 }}
     onclick={(e) => { if (e.target === e.currentTarget) handleClose(); }}
@@ -171,6 +173,7 @@
   >
     <div
       class="s-cmdk {styleClass} {themeClass}"
+      role="presentation"
       onkeydown={handleKeydown}
     >
       <div class="s-cmdk-input-wrapper">
@@ -194,9 +197,11 @@
               {#if group.label}
                 <div class="s-cmdk-group-label">{group.label}</div>
               {/if}
-              {#each group.items as item}
+              {#each group.items || [] as item}
                 <button type="button"
                   class="s-cmdk-item"
+                  role="option"
+                  aria-selected={getActiveIndex(group, item) === activeIndex}
                   class:active={getActiveIndex(group, item) === activeIndex}
                   onclick={() => handleItemClick(item)}
                 >

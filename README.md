@@ -65,7 +65,9 @@ initMultistyleUI({
 });
 ```
 
-`defaults` (a reactive `$state` object) and `iconClass` (the CSS class used to render icon names — defaults to `material-symbols-outlined`) are also exported for advanced use.
+Calling `initMultistyleUI` again later, or mutating `defaults` (e.g. `defaults.theme = "rose"`), restyles every component at runtime. It also keeps the `dark`/`light` class on `<html>` in sync, including OS preference changes in `"system"` mode.
+
+`defaults` (a reactive `$state` object), `getMultistyleDefaults()` and `iconClass` (the CSS class used to render icon names — defaults to `material-symbols-outlined`) are also exported for advanced use.
 
 ## Actions
 
@@ -121,7 +123,7 @@ When the field loses focus, a changed value updates `bind:value` and calls `onUp
 
 ### CrudView & FilterBar (`dbmr` or custom backends)
 
-`CrudView` and `FilterBar` work with client-side arrays or `serverSide` APIs (including [`dbmr`](https://crates.io/crates/dbmr) v0.0.3 and custom backends). Pass `discovery` directly (either a `dbmr` `DISCOVER` payload `{ columns: [...] }` or a custom field array) and `totalCount` for server-side pagination:
+`CrudView` and `FilterBar` work with client-side arrays or `serverSide` APIs (including [`dbmr`](https://crates.io/crates/dbmr) v0.0.3 and custom backends). Pass `discovery` directly (either a `dbmr` `DISCOVER` payload `{ columns: [...] }` or a custom field array) and `totalCount` for server-side pagination. With `serverSide`, `onchange` fires once on mount so you can load the first page there:
 
 ```svelte
 <script>
@@ -294,7 +296,7 @@ npx svelte-multistyle-ui generate --input page.yaml --output ./src/routes/exampl
 - **Auto-binding** gives controls such as `Input`, `Textarea`, `InlineEdit`, and `CodeEditor` a `$state` variable and a `bind:value` directive in compact and shorthand pages. Use the verbose schema to initialize a `GraphEditor` binding with a graph object. [Generator binding reference](skill/references/generator-cli.md#auto-binding)
 - **Fake data** — missing `options` for `Select`/`MultiSelect`, missing `data` for `Table`, and missing chart data are synthesized automatically.
 - **Option conversion** — `options: [Apple, Banana]` becomes `[{value:"apple",label:"Apple"}, ...]`.
-- **Lightweight output** — generated files import from `svelte-multistyle-ui`, declare `$state`, include an empty `onMount` stub, and emit markup only; dark/light mode is handled by `initMultistyleUI` in the app layout.
+- **Lightweight output** — generated files import from `svelte-multistyle-ui`, declare `$state`, include an empty `onMount` stub, and emit markup only; style, theme and dark/light mode are handled by `initMultistyleUI` in the app layout (the `--style/--theme/--mode` flags are accepted but not written).
 
 See `skill/references/generator-cli.md` for the full CLI reference.
 
@@ -335,7 +337,7 @@ npm install svelte-multistyle-ui mermaid
 
 ```svelte
 <script>
-  import { MermaidChart } from 'svelte-multistyle-ui/charts';
+  import MermaidChart from 'svelte-multistyle-ui/charts/MermaidChart.svelte';
   import 'svelte-multistyle-ui/theme.css';
 
   const source = 'flowchart LR\n  A[Draft] --> B[Review] --> C[Publish]';

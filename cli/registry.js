@@ -32,7 +32,7 @@ const registry = {
   Radio:         { importName: "Radio",         kind: "leaf",     bindable: ["group"],    primaryBindable: "group" },
   Toggle:        { importName: "Toggle",        kind: "leaf",     bindable: ["checked"],  primaryBindable: "checked" },
   Slider:        { importName: "Slider",        kind: "leaf",     bindable: ["value"],    primaryBindable: "value" },
-  FileUpload:    { importName: "FileUpload",     kind: "leaf" },
+  FileUpload:    { importName: "FileUpload",     kind: "leaf",     bindable: ["files"],    primaryBindable: "files" },
   DatePicker:    { importName: "DatePicker",    kind: "leaf",     bindable: ["value"],    primaryBindable: "value" },
   ButtonGroup:   { importName: "ButtonGroup",   kind: "leaf",     bindable: ["value"],    primaryBindable: "value", listProps: ["items"] },
   SortableList:  { importName: "SortableList",  kind: "children", bindable: ["items"],    primaryBindable: "items",  listProps: ["items"] },
@@ -80,8 +80,8 @@ const registry = {
   Popover:       { importName: "Popover",       kind: "multi-snippet", snippets: ["children", "content"], bindable: ["open"], primaryBindable: "open" },
 
   // ---------------- Aggregate & Filter ----------------
-  FilterBar:     { importName: "FilterBar",     kind: "leaf",     bindable: ["filters", "search", "activeView", "conjunction"], primaryBindable: "filters", listProps: ["fields", "views", "filters"] },
-  CrudView:      { importName: "CrudView",      kind: "leaf",     bindable: ["data", "items", "selected", "currentPage", "filters", "search"], primaryBindable: "data", listProps: ["columns", "data", "items", "filterFields", "views", "actions"] },
+  FilterBar:     { importName: "FilterBar",     kind: "leaf",     bindable: ["filters", "search", "activeView", "conjunction", "views", "filteredData"], primaryBindable: "filters", listProps: ["fields", "views", "filters"] },
+  CrudView:      { importName: "CrudView",      kind: "leaf",     bindable: ["data", "items", "selected", "currentPage", "perPage", "filters", "search", "conjunction", "sortKey", "sortDirection", "views", "activeView", "activeItem", "activeTab", "mode", "breadcrumbs"], primaryBindable: "data", listProps: ["columns", "data", "items", "filterFields", "views", "actions"] },
 
   // ---------------- Charts (all forward to Chart base) ----------------
   BarChart:        { importName: "BarChart",        kind: "leaf", chart: true, listProps: ["data", "series", "labels"], objectProps: ["options"] },
@@ -95,7 +95,7 @@ const registry = {
   StackedBarChart: { importName: "StackedBarChart", kind: "leaf", chart: true, listProps: ["data", "series", "labels"], objectProps: ["options"] },
   StackedLineChart:{ importName: "StackedLineChart",kind: "leaf", chart: true, listProps: ["data", "series", "labels"], objectProps: ["options"] },
   ComboChart:      { importName: "ComboChart",      kind: "leaf", chart: true, listProps: ["data", "series", "labels"], objectProps: ["options"] },
-  MermaidChart:    { importName: "MermaidChart",    kind: "leaf" },
+  MermaidChart:    { importName: "MermaidChart",    kind: "leaf", importPath: "svelte-multistyle-ui/charts/MermaidChart.svelte" }, // own entry: needs mermaid, not chart.js
 };
 
 // Exported component names — used by the registry-completeness check to diff

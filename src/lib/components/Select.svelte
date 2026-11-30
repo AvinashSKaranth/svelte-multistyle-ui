@@ -36,6 +36,9 @@
     searchable === true || searchable === "true" || searchable === ""
   );
 
+  const uid = $props.id();
+  const listId = `select-${uid}-list`;
+
   let open = $state(false);
   let focused = $state(false);
   let searchQuery = $state("");
@@ -148,6 +151,26 @@
     }
   }
 
+  function moveHighlight(delta) {
+    const n = filteredOptions.length;
+    if (n === 0) return;
+    if (highlightedIndex < 0) highlightedIndex = delta > 0 ? 0 : n - 1;
+    else highlightedIndex = (highlightedIndex + delta + n) % n;
+  }
+
+  function commitOption(opt) {
+    if (!opt) return;
+    if (isMultiple) toggleMulti(opt.value);
+    else selectSingle(opt.value);
+  }
+
+  // Keep the keyboard-highlighted option visible
+  $effect(() => {
+    if (open && highlightedIndex >= 0) {
+      dropdownEl?.querySelector(".s-select-option.highlighted")?.scrollIntoView({ block: "nearest" });
+    }
+  });
+
   function handleKeydown(e) {
     if (disabled) return;
     if (e.target !== e.currentTarget && e.target.tagName === "BUTTON") return;
@@ -157,20 +180,16 @@
         open = true;
         focused = true;
         highlightedIndex = 0;
-      } else if (filteredOptions.length > 0) {
-        highlightedIndex = (highlightedIndex + 1) % filteredOptions.length;
+      } else {
+        moveHighlight(1);
       }
     } else if (e.key === "ArrowUp") {
       e.preventDefault();
-      if (open && filteredOptions.length > 0) {
-        highlightedIndex = (highlightedIndex - 1 + filteredOptions.length) % filteredOptions.length;
-      }
+      if (open) moveHighlight(-1);
     } else if (e.key === "Enter" || e.key === " ") {
       e.preventDefault();
       if (open && highlightedIndex >= 0 && highlightedIndex < filteredOptions.length) {
-        const opt = filteredOptions[highlightedIndex];
-        const optVal = opt && typeof opt === "object" ? opt.value : opt;
-        if (multiple) toggleMulti(optVal); else selectSingle(optVal);
+        commitOption(filteredOptions[highlightedIndex]);
       } else {
         open = !open;
         focused = true;
@@ -249,25 +268,28 @@
   class:multiple={isMultiple}
   class:above-label={useAboveLabel}
   tabindex="-1"
-  role="listbox"
+  role="group"
   aria-label={displayLabel}
   onfocusin={() => (focused = true)}
   onfocusout={handleBlur}
   {...rest}
 >
   {#if useAboveLabel}
-    <label class="s-select-label-above">{displayLabel}</label>
+    <span class="s-select-label-above">{displayLabel}</span>
   {/if}
   {#if useFloatingLabel}
-    <label class="s-select-floating-label">{displayLabel}</label>
+    <span class="s-select-floating-label">{displayLabel}</span>
   {/if}
 
   <div
     class="s-select-control"
-    role="button"
+    role="combobox"
     tabindex={disabled ? -1 : 0}
     aria-disabled={disabled}
     aria-expanded={open}
+    aria-haspopup="listbox"
+    aria-controls={listId}
+    aria-activedescendant={open && highlightedIndex >= 0 ? `${listId}-opt-${highlightedIndex}` : undefined}
     aria-label={displayLabel}
     onclick={() => { if (!disabled) open = !open; }}
     onkeydown={handleKeydown}
@@ -335,19 +357,22 @@
             class="s-select-search-input"
             placeholder={searchPlaceholder}
             bind:value={searchQuery}
+            aria-label={searchPlaceholder}
+            aria-controls={listId}
+            aria-activedescendant={highlightedIndex >= 0 ? `${listId}-opt-${highlightedIndex}` : undefined}
+            oninput={() => (highlightedIndex = 0)}
             onclick={(e) => e.stopPropagation()}
             onkeydown={(e) => {
               e.stopPropagation();
               if (e.key === "Escape") {
                 open = false;
                 focused = false;
+              } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                e.preventDefault();
+                moveHighlight(e.key === "ArrowDown" ? 1 : -1);
               } else if (e.key === "Enter" && filteredOptions.length > 0) {
                 e.preventDefault();
-                if (isMultiple) {
-                  toggleMulti(filteredOptions[0].value);
-                } else {
-                  selectSingle(filteredOptions[0].value);
-                }
+                commitOption(filteredOptions[highlightedIndex] ?? filteredOptions[0]);
               }
             }}
           />
@@ -365,14 +390,20 @@
         </div>
       {/if}
 
+      <!-- Keyboard is handled on the combobox / search input via aria-activedescendant -->
+      <div id={listId} role="listbox" aria-label={displayLabel} aria-multiselectable={isMultiple} style="display:contents">
       {#if filteredOptions.length > 0}
-        {#each filteredOptions as opt}
+        {#each filteredOptions as opt, i}
           {#if isMultiple}
             {@const isChecked = selectedList.includes(opt.value)}
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
             <div
+              id="{listId}-opt-{i}"
               class="s-select-option s-select-option-multi"
               class:selected={isChecked}
+              class:highlighted={i === highlightedIndex}
               role="option"
+              tabindex="-1"
               aria-selected={isChecked}
               onclick={() => toggleMulti(opt.value)}
             >
@@ -387,10 +418,14 @@
               <span class="s-select-option-label">{opt.label}</span>
             </div>
           {:else}
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
             <div
+              id="{listId}-opt-{i}"
               class="s-select-option"
               class:selected={value === opt.value}
+              class:highlighted={i === highlightedIndex}
               role="option"
+              tabindex="-1"
               aria-selected={value === opt.value}
               onclick={() => selectSingle(opt.value)}
             >
@@ -408,6 +443,7 @@
       {:else}
         <div class="s-select-no-options">No options found</div>
       {/if}
+      </div>
     </div>
   {/if}
 </div>

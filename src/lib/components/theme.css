@@ -81,6 +81,13 @@ html.dark.theme-default {
 
 html.dark .theme-ocean,
 html.dark.theme-ocean {
+  --t-primary: #0ea5e9;
+  --t-secondary: #06b6d4;
+  --t-info: #0ea5e9;
+  --t-success: #22c55e;
+  --t-warning: #eab308;
+  --t-error: #f43f5e;
+  --t-text-on-primary: #0f172a;
   --t-surface: hsl(0, 0%, 10%);
   --t-card-bg: hsl(0, 0%, 10%);
   --t-card-surface: hsl(204, 94%, 20%);
@@ -90,6 +97,13 @@ html.dark.theme-ocean {
   --t-text-hint: color-mix(in srgb, hsl(202, 80%, 96%) 50%, transparent);
   --t-text-muted: color-mix(in srgb, hsl(202, 80%, 96%) 50%, transparent);
   --t-text-disabled: color-mix(in srgb, hsl(202, 80%, 96%) 50%, transparent);
+  --t-text-primary: #0ea5e9;
+  --t-text-secondary: #06b6d4;
+  --t-text-info: #0ea5e9;
+  --t-text-success: #22c55e;
+  --t-text-warning: #eab308;
+  --t-text-error: #f43f5e;
+  --t-btn-bg: #0ea5e9;
 }
 
 .theme-forest {
@@ -125,6 +139,13 @@ html.dark.theme-ocean {
 
 html.dark .theme-forest,
 html.dark.theme-forest {
+  --t-primary: #22c55e;
+  --t-secondary: #16a34a;
+  --t-info: #06b6d4;
+  --t-success: #22c55e;
+  --t-warning: #eab308;
+  --t-error: #ef4444;
+  --t-text-on-primary: #0f172a;
   --t-surface: hsl(0, 0%, 10%);
   --t-card-bg: hsl(0, 0%, 10%);
   --t-card-surface: hsl(141, 84%, 21%);
@@ -134,6 +155,13 @@ html.dark.theme-forest {
   --t-text-hint: color-mix(in srgb, hsl(144, 61%, 100%) 50%, transparent);
   --t-text-muted: color-mix(in srgb, hsl(144, 61%, 100%) 50%, transparent);
   --t-text-disabled: color-mix(in srgb, hsl(144, 61%, 100%) 50%, transparent);
+  --t-text-primary: #22c55e;
+  --t-text-secondary: #16a34a;
+  --t-text-info: #06b6d4;
+  --t-text-success: #22c55e;
+  --t-text-warning: #eab308;
+  --t-text-error: #ef4444;
+  --t-btn-bg: #22c55e;
 }
 
 .theme-rose {
@@ -169,6 +197,13 @@ html.dark.theme-forest {
 
 html.dark .theme-rose,
 html.dark.theme-rose {
+  --t-primary: #f43f5e;
+  --t-secondary: #fb7185;
+  --t-info: #fb7185;
+  --t-success: #22c55e;
+  --t-warning: #facc15;
+  --t-error: #f43f5e;
+  --t-text-on-primary: #0f172a;
   --t-surface: hsl(0, 0%, 10%);
   --t-card-bg: hsl(0, 0%, 10%);
   --t-card-surface: hsl(356, 100%, 19%);
@@ -178,6 +213,13 @@ html.dark.theme-rose {
   --t-text-hint: color-mix(in srgb, hsl(342, 75%, 90%) 50%, transparent);
   --t-text-muted: color-mix(in srgb, hsl(342, 75%, 90%) 50%, transparent);
   --t-text-disabled: color-mix(in srgb, hsl(342, 75%, 90%) 50%, transparent);
+  --t-text-primary: #f43f5e;
+  --t-text-secondary: #fb7185;
+  --t-text-info: #fb7185;
+  --t-text-success: #22c55e;
+  --t-text-warning: #facc15;
+  --t-text-error: #f43f5e;
+  --t-btn-bg: #f43f5e;
 }
 
 .theme-midnight {
