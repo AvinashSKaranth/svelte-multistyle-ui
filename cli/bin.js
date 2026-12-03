@@ -3,6 +3,7 @@
 // Usage: npx svelte-multistyle-ui generate --input page.yaml --output ./src/routes/demo.svelte
 import fs from "node:fs";
 import { generate } from "./generate.js";
+import { installSkill } from "../scripts/install-skill.js";
 
 const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
 const VERSION = pkg.version || "0.0.0";
@@ -43,6 +44,7 @@ Subcommands:
                       Supports the standard verbose schema, a proper nested
                       YAML tree, and a compact indentation-based shorthand
                       (all auto-detected).
+  install-skill       Copy the library skill docs into .agents/skills/svelte-multistyle-ui.
 
 Options:
   --input <path>      YAML source file (required)
@@ -64,6 +66,15 @@ async function main() {
   if (flags.version) { process.stdout.write(VERSION + "\n"); return; }
 
   const sub = positional[0];
+  if (sub === "install-skill") {
+    const target = flags.dir || process.env.INIT_CWD || process.cwd();
+    const ok = installSkill(target);
+    if (!ok) {
+      console.error("Could not install skill (skill directory missing or target is invalid).");
+      process.exit(1);
+    }
+    return;
+  }
   if (sub !== "generate") {
     console.error(`Unknown subcommand "${sub || ""}". Run with --help.`);
     process.exit(1);
