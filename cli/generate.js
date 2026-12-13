@@ -90,6 +90,7 @@ const BIND_TYPE = {
   Rating: "number",
   FilterBar: "array",
   FileUpload: "array",
+  FileDropzone: "array",
   CrudView: "array",
   Toast: "array",
   GraphEditor: "graph",
