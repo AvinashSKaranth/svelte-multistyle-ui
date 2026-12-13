@@ -18,6 +18,7 @@ export { default as IconButton } from "./components/IconButton.svelte";
 export { default as Textarea } from "./components/Textarea.svelte";
 export { default as InlineEdit } from "./components/InlineEdit.svelte";
 export { default as TextEditor } from "./components/TextEditor.svelte";
+export { default as RichTextEditor } from "./components/TextEditor.svelte";
 export { default as CodeEditor } from "./components/CodeEditor.svelte";
 export { default as Select } from "./components/Select.svelte";
 export { default as MultiSelect } from "./components/MultiSelect.svelte";
@@ -26,6 +27,7 @@ export { default as Radio } from "./components/Radio.svelte";
 export { default as Toggle } from "./components/Toggle.svelte";
 export { default as Slider } from "./components/Slider.svelte";
 export { default as FileUpload } from "./components/FileUpload.svelte";
+export { default as FileDropzone } from "./components/FileUpload.svelte";
 export { default as DatePicker } from "./components/DatePicker.svelte";
 export { default as DropdownMenu } from "./components/DropdownMenu.svelte";
 

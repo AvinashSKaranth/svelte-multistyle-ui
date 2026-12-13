@@ -112,7 +112,7 @@ Only override the tokens you want to change — every unset token inherits the b
 Each exported component has a reference page under `references/`. Open the relevant page for its props, bindings, snippets, and callbacks.
 
 **Forms** — `references/<name>.md`:
-[Input](references/Input.md) · [Button](references/Button.md) · [IconButton](references/IconButton.md) · [Textarea](references/Textarea.md) · [InlineEdit](references/InlineEdit.md) · [TextEditor](references/TextEditor.md) · [CodeEditor](references/CodeEditor.md) · [Select](references/Select.md) · [MultiSelect](references/MultiSelect.md) · [Checkbox](references/Checkbox.md) · [Radio](references/Radio.md) · [Toggle](references/Toggle.md) · [Slider](references/Slider.md) · [FileUpload](references/FileUpload.md) · [DatePicker](references/DatePicker.md) · [DropdownMenu](references/DropdownMenu.md) · [SortableList](references/SortableList.md)
+[Input](references/Input.md) · [Button](references/Button.md) · [IconButton](references/IconButton.md) · [Textarea](references/Textarea.md) · [InlineEdit](references/InlineEdit.md) · [TextEditor (alias RichTextEditor)](references/TextEditor.md) · [CodeEditor](references/CodeEditor.md) · [Select](references/Select.md) · [MultiSelect](references/MultiSelect.md) · [Checkbox](references/Checkbox.md) · [Radio](references/Radio.md) · [Toggle](references/Toggle.md) · [Slider](references/Slider.md) · [FileUpload (alias FileDropzone)](references/FileUpload.md) · [DatePicker](references/DatePicker.md) · [DropdownMenu](references/DropdownMenu.md) · [SortableList](references/SortableList.md)
 
 **Layout** — [Card](references/Card.md) · [Divider](references/Divider.md) · [Tabs](references/Tabs.md) · [Carousel](references/Carousel.md) · [Accordion](references/Accordion.md) · [Modal](references/Modal.md) · [Drawer](references/Drawer.md) · [CommandPalette](references/CommandPalette.md) · [Row](references/Row.md) · [Column](references/Column.md) · [Grid](references/Grid.md)
 
@@ -124,7 +124,7 @@ Each exported component has a reference page under `references/`. Open the relev
 
 **Charts** (imported from `svelte-multistyle-ui/charts`; shared Chart.js props in [charts-base](references/charts-base.md)) — [BarChart](references/BarChart.md) · [LineChart](references/LineChart.md) · [PieChart](references/PieChart.md) · [DoughnutChart](references/DoughnutChart.md) · [RadarChart](references/RadarChart.md) · [PolarAreaChart](references/PolarAreaChart.md) · [ScatterChart](references/ScatterChart.md) · [BubbleChart](references/BubbleChart.md) · [StackedBarChart](references/StackedBarChart.md) · [StackedLineChart](references/StackedLineChart.md) · [ComboChart](references/ComboChart.md) · [MermaidChart for text-defined diagrams](references/MermaidChart.md)
 
-**Advanced** — [GraphEditor for flowcharts, blueprints, and subgraphs](references/GraphEditor.md) · [FAB](references/FAB.md) · [FilterBar](references/FilterBar.md) · [CrudView (with dbmr / custom discovery)](references/CrudView.md)
+**Advanced** — [GraphEditor for flowcharts, blueprints, and subgraphs](references/GraphEditor.md) · [FAB](references/FAB.md) · [FilterBar](references/FilterBar.md) · [CrudView (with dbmr / custom discovery, `hiddenOnCreate`/`hiddenOnEdit`/`immutableOnEdit`, `richtext`/`file` fields, 409 Reload/Overwrite via `onreload`, `requireReason` actions)](references/CrudView.md)
 
 **Config & actions** — [config (initMultistyleUI)](references/config.md) · [theme-system](references/theme-system.md) · [portal](references/portal.md) · [generator CLI](references/generator-cli.md)
 

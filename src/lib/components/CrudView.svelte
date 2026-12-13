@@ -3,6 +3,8 @@
   import FilterBar from "./FilterBar.svelte";
   import Input from "./Input.svelte";
   import Textarea from "./Textarea.svelte";
+  import TextEditor from "./TextEditor.svelte";
+  import FileUpload from "./FileUpload.svelte";
   import Select from "./Select.svelte";
   import Drawer from "./Drawer.svelte";
   import Modal from "./Modal.svelte";
@@ -97,6 +99,7 @@
     onview,
     onedit,
     onsave,
+    onreload = null,
     ondelete,
     onarchive,
     onbulkdelete,
@@ -454,6 +457,7 @@
     draftItem = JSON.parse(JSON.stringify(item || {}));
     isNewItem = false;
     actionError = "";
+    conflictState = null;
     openMenuIndex = null;
     mode = "edit";
     onedit?.(item);
@@ -466,6 +470,7 @@
     }
     const emptyObj = {};
     for (const col of effectiveColumns) {
+      if (col.hiddenInForm || col.hiddenOnCreate) continue;
       emptyObj[col.key] = "";
     }
     activeItem = emptyObj;
@@ -473,6 +478,7 @@
     draftItem = JSON.parse(JSON.stringify(emptyObj));
     isNewItem = true;
     actionError = "";
+    conflictState = null;
     mode = "edit";
   }
 
@@ -485,8 +491,11 @@
     return JSON.stringify(draftItem) !== JSON.stringify(initialItemSnapshot);
   });
 
-  async function handleSaveDraft() {
-    if (!isDirty() || saving) return;
+  let conflictState = $state(null);
+  let reasonModal = $state({ open: false, actionItem: null, row: null, value: "", error: "", submitting: false });
+
+  async function handleSaveDraft(saveOpts = {}) {
+    if ((!isDirty() && !saveOpts.forceOverwrite) || saving) return;
 
     const targetItem = activeItem;
     const draftSnapshot = JSON.parse(JSON.stringify(draftItem));
@@ -494,14 +503,26 @@
     const wasNew = isNewItem;
 
     actionError = "";
+    conflictState = null;
     saving = true;
     let savedResult;
     try {
-      savedResult = await onsave?.(draftSnapshot, initialSnapshot, { isNew: wasNew });
+      savedResult = await onsave?.(draftSnapshot, initialSnapshot, {
+        isNew: wasNew,
+        forceOverwrite: Boolean(saveOpts.forceOverwrite)
+      });
       if (savedResult === false) return;
     } catch (err) {
       if (activeItem === targetItem && mode === "edit") {
-        actionError = err?.message || "Failed to save changes";
+        if (err?.status === 409) {
+          conflictState = {
+            message: err?.message || "This record was modified elsewhere (409 Conflict). Reload the latest version or overwrite.",
+            draftSnapshot,
+            initialSnapshot
+          };
+        } else {
+          actionError = err?.message || "Failed to save changes";
+        }
       }
       return;
     } finally {
@@ -600,8 +621,47 @@
     }
   }
 
+  async function handleConflictReload() {
+    if (!onreload || !activeItem) {
+      conflictState = null;
+      return;
+    }
+    try {
+      const fresh = await onreload(activeItem);
+      if (fresh && typeof fresh === "object") {
+        activeItem = fresh;
+        initialItemSnapshot = JSON.parse(JSON.stringify(fresh));
+        draftItem = JSON.parse(JSON.stringify(fresh));
+        if (data && Array.isArray(data)) {
+          data = data.map((d) => (d === activeItem || (primaryKey && d?.[primaryKey] === fresh[primaryKey]) ? fresh : d));
+        } else if (items && Array.isArray(items)) {
+          items = items.map((d) => (d === activeItem || (primaryKey && d?.[primaryKey] === fresh[primaryKey]) ? fresh : d));
+        }
+      }
+      conflictState = null;
+      actionError = "";
+    } catch (err) {
+      actionError = err?.message || "Failed to reload latest record";
+    }
+  }
+
+  async function handleConflictOverwrite() {
+    await handleSaveDraft({ forceOverwrite: true });
+  }
+
   function handleExecuteRowAction(actionItem, row) {
     openMenuIndex = null;
+    if (actionItem.requireReason || actionItem.promptReason) {
+      reasonModal = {
+        open: true,
+        actionItem,
+        row,
+        value: "",
+        error: "",
+        submitting: false
+      };
+      return;
+    }
     if (actionItem.onclick) {
       actionItem.onclick(row);
       return;
@@ -628,6 +688,27 @@
       handleArchiveItem(row);
     } else if (act === "delete") {
       promptDelete(row);
+    }
+  }
+
+  async function submitReasonModal() {
+    const act = reasonModal.actionItem;
+    const row = reasonModal.row;
+    if (!act || reasonModal.submitting) return;
+    const trimmed = reasonModal.value.trim();
+    if (act.reasonRequired !== false && !trimmed) {
+      reasonModal.error = act.reasonError || "Please enter a reason.";
+      return;
+    }
+    reasonModal.submitting = true;
+    reasonModal.error = "";
+    try {
+      const key = act.reasonKey || "reason";
+      await act.onclick?.(row, { reason: trimmed, [key]: trimmed });
+      reasonModal = { open: false, actionItem: null, row: null, value: "", error: "", submitting: false };
+    } catch (err) {
+      reasonModal.error = err?.message || "Action failed";
+      reasonModal.submitting = false;
     }
   }
 
@@ -879,6 +960,20 @@
         </div>
       {/if}
 
+      {#if conflictState}
+        <div class="s-crud-action-error" role="alert" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; color: var(--t-error, #dc2626); background: color-mix(in srgb, var(--t-error, #dc2626) 10%, transparent); padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 13px;">
+          <span>{conflictState.message}</span>
+          <div style="display: flex; gap: 8px;">
+            {#if onreload}
+              <button type="button" class="s-crud-btn-cancel" onclick={handleConflictReload}>Reload</button>
+            {/if}
+            <button type="button" class="s-crud-btn-danger" disabled={saving} onclick={handleConflictOverwrite}>
+              {saving ? "Overwriting..." : "Overwrite"}
+            </button>
+          </div>
+        </div>
+      {/if}
+
       {#if editPageSnippet}
         {@render editPageSnippet({ item: draftItem, isDirty: isDirty(), back: handleCancelDraft, save: handleSaveDraft, cancel: handleCancelDraft })}
       {:else}
@@ -921,7 +1016,8 @@
           <!-- TAB CONTENT: DETAILS (Input, Textarea, Select form) -->
           {#if activeDetailTab === "details" || isNewItem}
             <div class="s-crud-form-grid">
-              {#each effectiveColumns.filter((c) => !c.hiddenInForm) as col}
+              {#each effectiveColumns.filter((c) => !c.hiddenInForm && !(isNewItem && c.hiddenOnCreate) && !(!isNewItem && c.hiddenOnEdit)) as col}
+                {@const isImmutable = !isNewItem && Boolean(col.immutableOnEdit || col.readOnlyOnEdit || col.readOnly)}
                 <div class="s-crud-form-field">
                   {#if (col.type === "select" || col.type === "badge" || Array.isArray(col.options)) && col.options}
                     <Select
@@ -930,8 +1026,29 @@
                       label={col.label || col.key}
                       options={col.options}
                       searchable={col.searchable ?? true}
+                      disabled={isImmutable}
                       placeholder={`Select ${col.label || col.key}...`}
                       bind:value={draftItem[col.key]}
+                    />
+                  {:else if col.type === "richtext" || col.type === "editor"}
+                    <TextEditor
+                      {style}
+                      {theme}
+                      label={col.label || col.key}
+                      rows={col.rows || 6}
+                      disabled={isImmutable}
+                      placeholder={`Enter ${col.label || col.key}...`}
+                      bind:value={draftItem[col.key]}
+                    />
+                  {:else if col.type === "file" || col.type === "dropzone"}
+                    <FileUpload
+                      {style}
+                      {theme}
+                      label={col.label || col.key}
+                      accept={col.accept || ""}
+                      multiple={Boolean(col.multiple)}
+                      disabled={isImmutable}
+                      bind:files={draftItem[col.key]}
                     />
                   {:else if col.type === "textarea" || col.type === "multiline"}
                     <Textarea
@@ -939,6 +1056,7 @@
                       {theme}
                       label={col.label || col.key}
                       rows={col.rows || 3}
+                      disabled={isImmutable}
                       placeholder={`Enter ${col.label || col.key}...`}
                       bind:value={draftItem[col.key]}
                     />
@@ -948,6 +1066,7 @@
                       {theme}
                       type={col.type === "number" ? "number" : col.type === "date" ? "date" : "text"}
                       label={col.label || col.key}
+                      disabled={isImmutable}
                       placeholder={`Enter ${col.label || col.key}...`}
                       bind:value={draftItem[col.key]}
                     />
@@ -1659,6 +1778,54 @@
             >{deleting ? "Deleting..." : "Delete"}</button>
           </div>
         {/if}
+      </div>
+    </div>
+  {/if}
+
+  {#if reasonModal.open}
+    <div
+      class={`s-crud-modal-backdrop ${styleClass} ${themeClass}`}
+      use:portal
+      transition:fade={{ duration: 150 }}
+    >
+      <div
+        class="s-crud-modal-dialog"
+        role="dialog"
+        aria-modal="true"
+        transition:scale={{ duration: 160, start: 0.96 }}
+      >
+        <h3 class="s-crud-modal-title">
+          {reasonModal.actionItem?.reasonTitle || reasonModal.actionItem?.label || "Provide Reason"}
+        </h3>
+        <div style="margin: 12px 0;">
+          <Textarea
+            {style}
+            {theme}
+            label={reasonModal.actionItem?.reasonLabel || "Reason"}
+            placeholder={reasonModal.actionItem?.reasonPlaceholder || "Enter reason..."}
+            rows={3}
+            bind:value={reasonModal.value}
+          />
+        </div>
+        {#if reasonModal.error}
+          <div class="s-crud-action-error" role="alert" style="color: var(--t-error, #dc2626); background: color-mix(in srgb, var(--t-error, #dc2626) 10%, transparent); padding: 8px 12px; border-radius: 6px; margin-bottom: 12px; font-size: 13px;">
+            {reasonModal.error}
+          </div>
+        {/if}
+        <div class="s-crud-modal-actions">
+          <button
+            type="button"
+            class="s-crud-btn-cancel"
+            disabled={reasonModal.submitting}
+            onclick={() => (reasonModal = { open: false, actionItem: null, row: null, value: "", error: "", submitting: false })}
+          >Cancel</button>
+          <button
+            type="button"
+            class={reasonModal.actionItem?.danger ? "s-crud-btn-danger" : "s-crud-save-btn"}
+            disabled={reasonModal.submitting}
+            onclick={submitReasonModal}
+          >{reasonModal.submitting ? "Submitting..." : (reasonModal.actionItem?.reasonSubmitLabel || reasonModal.actionItem?.label || "Confirm")}</button>
+        </div>
       </div>
     </div>
   {/if}
