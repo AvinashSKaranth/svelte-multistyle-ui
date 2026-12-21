@@ -26,6 +26,7 @@ const registry = {
   InlineEdit:    { importName: "InlineEdit",    kind: "leaf",     bindable: ["value"],    primaryBindable: "value" },
   TextEditor:    { importName: "TextEditor",    kind: "leaf",     bindable: ["value"],    primaryBindable: "value" },
   RichTextEditor:{ importName: "RichTextEditor",kind: "leaf",     bindable: ["value"],    primaryBindable: "value" },
+  RichTextView:  { importName: "RichTextView",  kind: "leaf" },
   CodeEditor:    { importName: "CodeEditor",    kind: "leaf",     bindable: ["value"],    primaryBindable: "value" },
   Select:        { importName: "Select",        kind: "leaf",     bindable: ["value", "selected"], primaryBindable: "value", listProps: ["options"] },
   MultiSelect:   { importName: "MultiSelect",   kind: "leaf",     bindable: ["selected"], primaryBindable: "selected", listProps: ["options"] },

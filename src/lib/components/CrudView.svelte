@@ -10,6 +10,7 @@
   import Modal from "./Modal.svelte";
   import { getMultistyleDefaults, iconClass as defaultIconClass } from "../config.js";
   import { cn } from "../utils/cn.js";
+  import { singularize } from "../utils/sanitize.js";
   import { filterItems } from "../utils/filter.js";
   import { normalizeDiscovery } from "../utils/dbmr.js";
   import { portal } from "../actions/portal.js";
@@ -68,6 +69,8 @@
     labels = {},
     actions = null, // Array or (row) => Array of { label, action, onclick, icon, danger, disabled, visible }
     allowCreate = true,
+    singularLabel = "",
+    hideIdColumns = true,
     createLabel = "+ New Item",
     allowView = true,
     allowEdit = true,
@@ -201,13 +204,15 @@
 
   const discoveredFields = $derived(normalizeDiscovery(discovery));
 
+  const singular = $derived(singularLabel || singularize(title));
+
   // Auto-infer columns if not passed
   const effectiveColumns = $derived(
     columns && columns.length > 0
       ? columns
       : rawDataset && rawDataset.length > 0
         ? Object.keys(rawDataset[0])
-            .filter((k) => !k.startsWith("__"))
+            .filter((k) => !k.startsWith("__") && (!hideIdColumns || !k.endsWith("_id")))
             .map((k, i) => ({
               key: k,
               label: k.charAt(0).toUpperCase() + k.slice(1).replace(/([A-Z])/g, " $1"),
@@ -926,7 +931,7 @@
           </button>
 
           <h2 class="s-crud-title">
-            {isNewItem ? `New ${title.replace(/s$/, '')}` : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${title.replace(/s$/, '')}`)}
+            {isNewItem ? `New ${singular}` : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${singular}`)}
           </h2>
 
           {#if isDirty()}
@@ -990,7 +995,7 @@
                 onclick={() => (activeDetailTab = "details")}
               >
                 {@render renderIcon(resolvedIcons.details, 15)}
-                <span>{title.replace(/s$/, '')} Details</span>
+                <span>{singular} Details</span>
               </button>
 
               {#each effectiveChildResources as child}
@@ -1133,7 +1138,7 @@
                 </table>
               {:else}
                 <div class="s-crud-child-empty">
-                  No {activeChild?.label || activeChild?.name || 'items'} found for this {title.replace(/s$/, '')}.
+                  No {activeChild?.label || activeChild?.name || 'items'} found for this {singular}.
                 </div>
               {/if}
             </div>
@@ -1157,7 +1162,7 @@
           </button>
 
           <h2 class="s-crud-title">
-            {activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${title.replace(/s$/, '')}`}
+            {activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${singular}`}
           </h2>
         </div>
 
@@ -1188,7 +1193,7 @@
                 class:active={activeDetailTab === "details"}
                 onclick={() => (activeDetailTab = "details")}
               >
-                <span>{title.replace(/s$/, '')} Details</span>
+                <span>{singular} Details</span>
               </button>
 
               {#each effectiveChildResources as child}
@@ -1245,7 +1250,7 @@
                 </table>
               {:else}
                 <div class="s-crud-child-empty">
-                  No {activeChild?.label || activeChild?.name || 'items'} found for this {title.replace(/s$/, '')}.
+                  No {activeChild?.label || activeChild?.name || 'items'} found for this {singular}.
                 </div>
               {/if}
             </div>
@@ -1460,7 +1465,7 @@
                         {#if filters.length > 0 || search}
                           No results match your active filters or search. Try clearing filters to see more results.
                         {:else}
-                          Get started by adding your first {title.replace(/s$/, '')}.
+                          Get started by adding your first {singular}.
                         {/if}
                       </p>
                     </div>
@@ -1706,7 +1711,7 @@
       {theme}
       bind:open={() => true, (v) => { if (!v) handleOverlayDismiss(); }}
       position={drawerPosition}
-      title={mode === "edit" ? (isNewItem ? `New ${title.replace(/s$/, '')}` : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${title.replace(/s$/, '')}`)) : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${title.replace(/s$/, '')}`)}
+      title={mode === "edit" ? (isNewItem ? `New ${singular}` : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${singular}`)) : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${singular}`)}
     >
       {@render overlayDetailBody()}
     </Drawer>
@@ -1716,7 +1721,7 @@
       {theme}
       size={modalSize}
       bind:open={() => true, (v) => { if (!v) handleOverlayDismiss(); }}
-      title={mode === "edit" ? (isNewItem ? `New ${title.replace(/s$/, '')}` : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${title.replace(/s$/, '')}`)) : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${title.replace(/s$/, '')}`)}
+      title={mode === "edit" ? (isNewItem ? `New ${singular}` : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `Edit ${singular}`)) : (activeItem?.[effectivePrimaryKey] || activeItem?.title || `View ${singular}`)}
     >
       {@render overlayDetailBody()}
     </Modal>
