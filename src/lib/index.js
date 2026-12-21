@@ -9,6 +9,7 @@ export { portal } from "./actions/portal.js";
 
 // Class merge helper (tailwind-merge backed) for overriding component classes
 export { cn } from "./utils/cn.js";
+export { sanitizeHtml, singularize } from "./utils/sanitize.js";
 
 // Form Components
 export { default as SortableList } from "./components/SortableList.svelte";
@@ -19,6 +20,7 @@ export { default as Textarea } from "./components/Textarea.svelte";
 export { default as InlineEdit } from "./components/InlineEdit.svelte";
 export { default as TextEditor } from "./components/TextEditor.svelte";
 export { default as RichTextEditor } from "./components/TextEditor.svelte";
+export { default as RichTextView } from "./components/RichTextView.svelte";
 export { default as CodeEditor } from "./components/CodeEditor.svelte";
 export { default as Select } from "./components/Select.svelte";
 export { default as MultiSelect } from "./components/MultiSelect.svelte";
