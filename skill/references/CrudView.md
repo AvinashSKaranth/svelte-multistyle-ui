@@ -11,7 +11,7 @@ Full CRUD list, filter, sort, pagination, bulk-actions, detail/edit view, and hi
 | `title` | string | `"Items"` | header title |
 | `subtitle` | string | `""` | header subtitle |
 | `data` / `items` | array \| null (bindable) | `null` | dataset rows |
-| `columns` | array | `[]` | `[{ key, label, type, options, primary, sortable, width, render }]` |
+| `columns` | array | `[]` | `[{ key, label, type, options, relationLabel, inlineEdit, primary, sortable, width, render }]` (`options` may be an array or `() => array`; `relationLabel` may be a fn `(val, row) => label`, sibling field name, `Map`, or object; `col.options` labels are auto-resolved in display cells) |
 | `primaryKey` | string | `""` | column key triggering `titleAction` on click |
 | `titleAction` | string | `"edit"` | `"edit"` \| `"view"` |
 | `filterFields` | array | `[]` | overrides auto-inferred/discovered filter fields |
@@ -38,7 +38,8 @@ Full CRUD list, filter, sort, pagination, bulk-actions, detail/edit view, and hi
 | `childResource` / `childResources` | object / array | `null` / `[]` | nested child resources |
 | `onchange` | function | — | `({ page, perPage, sortKey, sortDirection, filters, search, conjunction, activeView }) => void` |
 | `onfiltersearch` | function \| null | `null` | `async (fieldKey, query, field) => Array` for searchable filter values |
-| `onsave` | function | — | `async (draft, initial, { isNew }) => savedRecord \| false \| void` (throws to show error) |
+| `onvalidate` | function \| null | `null` | `async (draft, initial, { isNew }) => string \| Record<string, string> \| null \| void` (runs before `onsave`; returns message or `{ field: message }` or throws to display inline error) |
+| `onsave` | function | — | `async (draft, initial, { isNew }) => savedRecord \| false \| void` (deduplicates by `idField` when updating the list; throws to show error) |
 | `ondelete` / `onbulkdelete` | function | — | `async (item \| items) => false \| void` (throws to show error) |
 | `onexport` / `onimport` / `onarchive` / `oncreate` / `onview` / `onedit` | function | — | action callbacks |
 | `children[].onadd` | function | — | `(parentItem) => void`; the child tab shows its Add button only when this is set |

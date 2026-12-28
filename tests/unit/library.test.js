@@ -203,4 +203,9 @@ describe("review regressions", () => {
     assert.equal(resolveLight(themes.ocean)["--t-primary"], "#0369a1");
     assert.equal(resolveDark(themes.default)["--t-primary"], undefined);
   });
+
+  it("exports Badge as an alias of Chip", () => {
+    const rootSrc = fs.readFileSync(path.join(ROOT, "src", "lib", "index.js"), "utf8");
+    assert.ok(rootSrc.includes('export { default as Badge } from "./components/Chip.svelte";'));
+  });
 });

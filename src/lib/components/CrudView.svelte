@@ -2,6 +2,7 @@
   import "./crudview-styles.css";
   import FilterBar from "./FilterBar.svelte";
   import Input from "./Input.svelte";
+  import InlineEdit from "./InlineEdit.svelte";
   import Textarea from "./Textarea.svelte";
   import TextEditor from "./TextEditor.svelte";
   import FileUpload from "./FileUpload.svelte";
@@ -101,6 +102,7 @@
     oncreate,
     onview,
     onedit,
+    onvalidate = null,
     onsave,
     onreload = null,
     ondelete,
@@ -200,6 +202,7 @@
   let saving = $state(false);
   let deleting = $state(false);
   let actionError = $state("");
+  let fieldErrors = $state({});
   let deleteError = $state("");
 
   const discoveredFields = $derived(normalizeDiscovery(discovery));
@@ -238,6 +241,11 @@
       "name"
   );
 
+  function resolveOptions(col) {
+    const opts = col?.options;
+    return typeof opts === "function" ? opts() : opts;
+  }
+
   // Auto-infer filter fields if not passed (excludes filterable: false)
   const effectiveFilterFields = $derived.by(() => {
     if (filterFields && filterFields.length > 0) {
@@ -255,7 +263,7 @@
           key: col.key,
           label: col.label || disc?.label || col.key,
           type: disc?.type || (col.type === "badge" ? "select" : col.type || "text"),
-          options: col.options ?? disc?.options,
+          options: resolveOptions(col) ?? disc?.options,
           mode: col.mode ?? disc?.mode,
           minSearchChars: col.minSearchChars ?? disc?.minSearchChars,
           onsearch: col.onsearch ?? disc?.onsearch
@@ -462,6 +470,7 @@
     draftItem = JSON.parse(JSON.stringify(item || {}));
     isNewItem = false;
     actionError = "";
+    fieldErrors = {};
     conflictState = null;
     openMenuIndex = null;
     mode = "edit";
@@ -483,6 +492,7 @@
     draftItem = JSON.parse(JSON.stringify(emptyObj));
     isNewItem = true;
     actionError = "";
+    fieldErrors = {};
     conflictState = null;
     mode = "edit";
   }
@@ -499,6 +509,18 @@
   let conflictState = $state(null);
   let reasonModal = $state({ open: false, actionItem: null, row: null, value: "", error: "", submitting: false });
 
+  function upsertRow(list, record, targetItem, wasNew) {
+    const key = getRowKey(record);
+    const hasKey = key !== record && key !== undefined && key !== null;
+    const idx = list.findIndex((d) => d === targetItem || (hasKey && getRowKey(d) === key));
+    if (idx !== -1) {
+      const next = [...list];
+      next[idx] = record;
+      return next;
+    }
+    return wasNew ? [record, ...list] : list;
+  }
+
   async function handleSaveDraft(saveOpts = {}) {
     if ((!isDirty() && !saveOpts.forceOverwrite) || saving) return;
 
@@ -508,10 +530,28 @@
     const wasNew = isNewItem;
 
     actionError = "";
+    fieldErrors = {};
     conflictState = null;
     saving = true;
     let savedResult;
     try {
+      if (onvalidate) {
+        const validation = await onvalidate(draftSnapshot, initialSnapshot, { isNew: wasNew });
+        if (typeof validation === "string" && validation.trim()) {
+          actionError = validation;
+          return;
+        }
+        if (validation && typeof validation === "object") {
+          const entries = Object.entries(validation).filter(([, msg]) => msg);
+          if (entries.length > 0) {
+            fieldErrors = Object.fromEntries(entries);
+            const shownKeys = new Set(effectiveColumns.map((c) => c.key));
+            const unmatched = entries.filter(([k]) => !shownKeys.has(k)).map(([, msg]) => msg);
+            if (unmatched.length > 0) actionError = unmatched.join(" ");
+            return;
+          }
+        }
+      }
       savedResult = await onsave?.(draftSnapshot, initialSnapshot, {
         isNew: wasNew,
         forceOverwrite: Boolean(saveOpts.forceOverwrite)
@@ -541,17 +581,9 @@
 
     if (!serverSide || (savedResult && typeof savedResult === "object")) {
       if (data && Array.isArray(data)) {
-        if (wasNew) {
-          data = [savedRecord, ...data];
-        } else {
-          data = data.map((d) => (d === targetItem ? savedRecord : d));
-        }
+        data = upsertRow(data, savedRecord, targetItem, wasNew);
       } else if (items && Array.isArray(items)) {
-        if (wasNew) {
-          items = [savedRecord, ...items];
-        } else {
-          items = items.map((d) => (d === targetItem ? savedRecord : d));
-        }
+        items = upsertRow(items, savedRecord, targetItem, wasNew);
       }
     }
 
@@ -562,10 +594,32 @@
     }
   }
 
+  async function handleInlineEdit(row, col, nextVal, prevVal) {
+    if (nextVal === prevVal) return;
+    actionError = "";
+    const updated = { ...row, [col.key]: nextVal };
+    try {
+      const savedResult = await onsave?.(updated, row, { isNew: false, inlineField: col.key });
+      if (savedResult === false) return;
+      const savedRecord =
+        savedResult && typeof savedResult === "object" && !Array.isArray(savedResult)
+          ? savedResult
+          : updated;
+      if (data && Array.isArray(data)) {
+        data = upsertRow(data, savedRecord, row, false);
+      } else if (items && Array.isArray(items)) {
+        items = upsertRow(items, savedRecord, row, false);
+      }
+    } catch (err) {
+      actionError = err?.message || "Failed to save changes";
+    }
+  }
+
   function handleCancelDraft() {
     draftItem = {};
     initialItemSnapshot = {};
     actionError = "";
+    fieldErrors = {};
     mode = "list";
   }
 
@@ -845,9 +899,31 @@
   });
 
   function renderCellValue(item, col) {
-    const val = item[col.key];
+    const val = item?.[col.key];
     if (col.render) return col.render(val, item);
     if (val === null || val === undefined || val === "") return "—";
+    if (col.relationLabel !== undefined && col.relationLabel !== null) {
+      if (typeof col.relationLabel === "function") {
+        const lbl = col.relationLabel(val, item);
+        if (lbl !== null && lbl !== undefined && lbl !== "") return lbl;
+      } else if (typeof col.relationLabel === "string") {
+        const lbl = item?.[col.relationLabel];
+        if (lbl !== null && lbl !== undefined && lbl !== "") return lbl;
+      } else if (col.relationLabel instanceof Map) {
+        if (col.relationLabel.has(val)) return col.relationLabel.get(val);
+        if (col.relationLabel.has(String(val))) return col.relationLabel.get(String(val));
+      } else if (typeof col.relationLabel === "object") {
+        const lbl = col.relationLabel[val] ?? col.relationLabel[String(val)];
+        if (lbl !== null && lbl !== undefined && lbl !== "") return lbl;
+      }
+    }
+    const opts = resolveOptions(col);
+    if (Array.isArray(opts) && opts.length > 0) {
+      const match =
+        opts.find((o) => typeof o === "object" && o !== null && o.value === val) ??
+        opts.find((o) => typeof o === "object" && o !== null && String(o.value) === String(val));
+      if (match) return match.label ?? match.value;
+    }
     return val;
   }
 
@@ -1023,13 +1099,14 @@
             <div class="s-crud-form-grid">
               {#each effectiveColumns.filter((c) => !c.hiddenInForm && !(isNewItem && c.hiddenOnCreate) && !(!isNewItem && c.hiddenOnEdit)) as col}
                 {@const isImmutable = !isNewItem && Boolean(col.immutableOnEdit || col.readOnlyOnEdit || col.readOnly)}
+                {@const colOptions = resolveOptions(col)}
                 <div class="s-crud-form-field">
-                  {#if (col.type === "select" || col.type === "badge" || Array.isArray(col.options)) && col.options}
+                  {#if (col.type === "select" || col.type === "badge" || Array.isArray(colOptions)) && colOptions}
                     <Select
                       {style}
                       {theme}
                       label={col.label || col.key}
-                      options={col.options}
+                      options={colOptions}
                       searchable={col.searchable ?? true}
                       disabled={isImmutable}
                       placeholder={`Select ${col.label || col.key}...`}
@@ -1075,6 +1152,9 @@
                       placeholder={`Enter ${col.label || col.key}...`}
                       bind:value={draftItem[col.key]}
                     />
+                  {/if}
+                  {#if fieldErrors[col.key]}
+                    <span class="s-crud-field-error" role="alert" style="display: block; color: var(--t-error, #dc2626); font-size: 12px; margin-top: 4px;">{fieldErrors[col.key]}</span>
                   {/if}
                 </div>
               {/each}
@@ -1406,6 +1486,11 @@
     {/if}
 
     <!-- DATA TABLE -->
+    {#if actionError && mode === "list"}
+      <div class="s-crud-action-error" role="alert" style="color: var(--t-error, #dc2626); background: color-mix(in srgb, var(--t-error, #dc2626) 10%, transparent); padding: 10px 14px; border-radius: 8px; margin-bottom: 12px; font-size: 13px;">
+        {actionError}
+      </div>
+    {/if}
     <div class="s-crud-table-container" aria-busy={loading}>
       {#if loading}
         <div class="s-crud-loading-bar" style="padding:8px 14px;font-size:12.5px;color:var(--t-text-hint);border-bottom:1px solid var(--t-card-border-color,#e2e8f0);">Loading...</div>
@@ -1490,8 +1575,16 @@
 
                   {#each effectiveColumns as col}
                     <td>
+                      {#if col.inlineEdit && allowEdit}
+                        <InlineEdit
+                          {style}
+                          {theme}
+                          aria-label={col.label || col.key}
+                          value={String(row[col.key] ?? "")}
+                          onUpdate={(next, prev) => handleInlineEdit(row, col, next, prev)}
+                        />
                       <!-- PRIMARY / TITLE COLUMN: Clicking opens View/Edit directly -->
-                      {#if col.key === effectivePrimaryKey}
+                      {:else if col.key === effectivePrimaryKey}
                         <button
                           type="button"
                           class="s-crud-title-link"
@@ -1644,13 +1737,14 @@
         {/if}
         <div class="s-crud-form-grid">
           {#each effectiveColumns as col}
+            {@const colOptions = resolveOptions(col)}
             <div class="s-crud-form-field">
-              {#if (col.type === "select" || col.type === "badge" || Array.isArray(col.options)) && col.options}
+              {#if (col.type === "select" || col.type === "badge" || Array.isArray(colOptions)) && colOptions}
                 <Select
                   {style}
                   {theme}
                   label={col.label || col.key}
-                  options={col.options}
+                  options={colOptions}
                   searchable={col.searchable ?? true}
                   placeholder={`Select ${col.label || col.key}...`}
                   bind:value={draftItem[col.key]}
@@ -1673,6 +1767,9 @@
                   placeholder={`Enter ${col.label || col.key}...`}
                   bind:value={draftItem[col.key]}
                 />
+              {/if}
+              {#if fieldErrors[col.key]}
+                <span class="s-crud-field-error" role="alert" style="display: block; color: var(--t-error, #dc2626); font-size: 12px; margin-top: 4px;">{fieldErrors[col.key]}</span>
               {/if}
             </div>
           {/each}

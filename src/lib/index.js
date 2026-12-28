@@ -54,6 +54,7 @@ export { default as Stepper } from "./components/Stepper.svelte";
 // Data Display Components
 export { default as Avatar } from "./components/Avatar.svelte";
 export { default as Chip } from "./components/Chip.svelte";
+export { default as Badge } from "./components/Chip.svelte";
 export { default as Tooltip } from "./components/Tooltip.svelte";
 export { default as ProgressBar } from "./components/ProgressBar.svelte";
 export { default as Table } from "./components/Table.svelte";
