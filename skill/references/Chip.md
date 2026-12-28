@@ -1,6 +1,6 @@
-# Chip
+# Chip (alias: `Badge`)
 
-Source: `src/lib/components/Chip.svelte` · styles: `chip-styles.css`
+Source: `src/lib/components/Chip.svelte` · styles: `chip-styles.css` · also exported as `Badge`
 
 ## Props
 
